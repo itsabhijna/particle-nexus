@@ -247,3 +247,8 @@ Manual checklist for you:
 10. Hold a pose from the fixture list, press `R`, paste the clipboard into the matching `tests/fixtures/hands/*.json`, fill in `note`, run `npm test`.
 
 Next: your review, then Phase 2 (gesture window, detectors, hysteresis, `GestureState`).
+
+### Interlude — 2026-09-23: visual pass
+
+Not a phase; requested between Phase 1 and Phase 2. The chrome gained a visual system: an Instrument Serif wordmark and IBM Plex Mono readouts, both self-hosted from npm so the runtime still touches no third party; a glyph tile per formation instead of the native select; colour swatches with a custom-colour well; styled sliders; a status LED for tracking; the overlay laid out as an instrument readout with key chips; a quiet vignette over the stage. Particles render as soft radial sprites with per-particle brightness instead of hard squares. Pipeline code is untouched: the changes live in `src/ui/` and in the material setup of `src/sim/ParticleScene.ts`. Found and fixed on the way: letter shortcuts were swallowed while a tile or swatch had focus.
+
