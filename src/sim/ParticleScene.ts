@@ -16,6 +16,7 @@ import { formations } from './formations'
 import { DEFAULT_SETTINGS, type ParticleSettings } from './types'
 
 const BACKGROUND = '#05060b'
+const FPS_SMOOTHING = 0.1
 
 interface Field {
   sim: CpuParticles
@@ -41,6 +42,8 @@ export class ParticleScene {
   private settings: ParticleSettings = DEFAULT_SETTINGS
   private frame = 0
   private lastTime = 0
+  /** Rendered frames per second, smoothed. Read by the debug overlay. */
+  renderFps = 0
 
   constructor(host: HTMLElement) {
     this.host = host
@@ -119,8 +122,10 @@ export class ParticleScene {
   }
 
   private readonly tick = (now: number): void => {
-    const dt = Math.min((now - this.lastTime) / 1000, MAX_DT)
+    const elapsed = (now - this.lastTime) / 1000
     this.lastTime = now
+    if (elapsed > 0) this.renderFps += (1 / elapsed - this.renderFps) * FPS_SMOOTHING
+    const dt = Math.min(elapsed, MAX_DT)
     this.field.sim.step(dt, { speed: this.settings.baseSpeed, wander: 1 })
     this.field.positions.needsUpdate = true
     this.controls.autoRotateSpeed = 0.5 * this.settings.baseSpeed

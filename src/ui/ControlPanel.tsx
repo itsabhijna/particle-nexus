@@ -1,4 +1,6 @@
 import { FORMATION_IDS, PARTICLE_COUNT_RANGE, type FormationId, type ParticleSettings } from '../sim/types'
+import type { TrackerStatus } from '../tracking/useTracker'
+import { describeTracking } from './status'
 
 const FORMATION_LABELS: Record<FormationId, string> = {
   saturn: 'Saturn',
@@ -13,9 +15,13 @@ const FORMATION_LABELS: Record<FormationId, string> = {
 interface Props {
   settings: ParticleSettings
   onChange: (next: ParticleSettings) => void
+  tracking: TrackerStatus
+  onStartTracking: () => void
+  onStopTracking: () => void
 }
 
-export function ControlPanel({ settings, onChange }: Props) {
+export function ControlPanel({ settings, onChange, tracking, onStartTracking, onStopTracking }: Props) {
+  const trackingActive = tracking.state === 'starting' || tracking.state === 'running'
   const update = <K extends keyof ParticleSettings>(key: K, value: ParticleSettings[K]) =>
     onChange({ ...settings, [key]: value })
 
@@ -67,7 +73,22 @@ export function ControlPanel({ settings, onChange }: Props) {
         <input type="color" value={settings.baseColor} onChange={(e) => update('baseColor', e.target.value)} />
       </label>
 
-      <p className="hint">Phase 0 stand-in: CPU physics, no hand tracking yet. Drag to orbit.</p>
+      <section className="panel-tracking" aria-label="Hand tracking">
+        <span>
+          Tracking <output>{describeTracking(tracking)}</output>
+        </span>
+        {trackingActive ? (
+          <button type="button" onClick={onStopTracking}>
+            Stop tracking
+          </button>
+        ) : (
+          <button type="button" onClick={onStartTracking}>
+            Start camera tracking
+          </button>
+        )}
+      </section>
+
+      <p className="hint">Particles are the Phase 0 CPU stand-in; tracked hands do not drive them yet. D toggles the debug overlay. Drag to orbit.</p>
     </aside>
   )
 }
