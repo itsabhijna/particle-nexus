@@ -123,41 +123,68 @@ The contracts are `HandInfo` (Phase 1) and `GestureState` (Phase 2). Nothing dow
 
 ## 5. Phase 1 — tracking in a worker
 
-### Files to create
+Approved on 2026-09-22 with the amendments below. Where they differ from the original file table, the amendments win.
+
+### Decisions
+
+1. **GPU delegate, CPU fallback accepted.** The worker checks for WebGL2 first, tries the GPU delegate, and falls back to CPU on any error. It reports the delegate it is actually running and, on fallback, the reason; the overlay always shows both.
+2. **Frame transfer.** `VideoFrame` and `ImageBitmap` both go in the `postMessage` transfer list. The worker closes every frame in a `finally`, including frames that arrive before the landmarker is ready and frames whose detection throws. The main thread closes frames it drops for back-pressure without ever sending them.
+3. **Models are not committed.** `scripts/syncMediaPipeAssets.mjs` runs on `postinstall`, `predev` and `prebuild`. It copies the wasm runtime out of `node_modules` and fetches each model from an exact versioned URL, verifying SHA-256 before writing; a mismatch fails the script with the URL and both hashes. Existing files are re-verified, never trusted.
+4. **Feature sources.** Palm normal and openness come from world landmarks. `x`, `y` come from the normalised image landmarks. `z` is informational. Velocity uses world landmarks as a metric ruler; see the note below.
+5. **Mirroring.** The handedness swap assumes a raw, unmirrored front-camera frame, which is what `getUserMedia` delivers. The overlay draws landmarks through the same `mirrorX` that produces `HandInfo.x`. The video preview is CSS-mirrored; the landmark canvas is not. So if the data were mirrored wrongly, the dots would visibly miss the hand.
+6. **Palm-normal sign** is covered by four fixtures: left and right hand, palm toward and away from the camera.
+7. **Timestamps** are main-thread `performance.now()` taken at capture. The worker keeps the last timestamp it accepted and bumps equal or smaller values by one millisecond before `detectForVideo`. That state lives in the worker so a worker restart resets it together with the landmarker.
+
+**Reference code.** `reference/ai-studio-export` did not exist on the remote at the start of Phase 1 nor immediately before `src/features/handInfo.ts` was written. The maths is re-derived from the `HandInfo` contract and the file carries `// TODO: reconcile with handTracking.ts`.
+
+### Velocity: where this departs from amendment 4, and why
+
+MediaPipe's world landmarks are centred on the hand ("origin at the hand's geometric center"), so their centroid is always about zero and carries no translation at all. A velocity taken from them would measure finger motion, not hand motion. Instead the world landmarks act as a ruler: the palm length wrist to middle-MCP is known in metres (world) and on screen (normalised, corrected for the frame aspect). Their ratio converts on-screen motion into metres per second and yields an estimated distance from the camera, exposed as `HandInfo.z` (metres, from a nominal 50° vertical field of view, informational). The outcome is what amendment 4 wanted: velocity in physical units that does not change when the user steps back. Switching to screen-unit velocity is a one-line change if you prefer it.
+
+### Conventions, fixed in `src/features/types.ts`
+
+- `x`, `y`: mirrored, normalised screen position of the palm centre (wrist and the four MCPs), y down. `z`: estimated metres from the camera.
+- `normal`, `velocity`: viewer space, x to the user's right, y up, z toward the camera. Palm facing the camera gives `normal.z > 0`; a hand approaching the camera gives `velocity.z > 0`. Phase 2's push detector should read `velocity.z > 0`, not the negative z the task list mentions from the old code.
+- `roll`: radians, 0 with fingers pointing up, positive clockwise on the mirrored screen. Handedness-independent.
+- `isOpen`: mean over index, middle, ring and pinky of the clamped ratio tip-to-wrist over MCP-to-wrist (1.1 → 0, 1.8 → 1), from world landmarks. Thumb excluded as too noisy.
+- `handedness`: MediaPipe's label swapped (`Left` → `right`). `confidence`: the handedness score.
+- No smoothing in the feature layer. MediaPipe already filters landmarks in video mode and Phase 2 works over a window, so velocity is the plain difference quotient and tests can check it exactly.
+
+### Files
 
 | File | Job |
 |---|---|
-| `scripts/syncMediaPipeAssets.mjs` | Copies `node_modules/@mediapipe/tasks-vision/wasm/*` to `public/mediapipe/wasm/` (gitignored) and fetches the pinned `hand_landmarker.task` and `face_landmarker.task` into `public/mediapipe/models/` once. Runs from `predev` and `prebuild`. This keeps the runtime free of third-party URLs: `FilesetResolver.forVisionTasks('/mediapipe/wasm')` needs the loader `.js` and its `.wasm` side by side under their original names, which Vite's hashed `?url` imports cannot provide. |
-| `src/tracking/protocol.ts` | Typed messages both ways: `init { gpu }`, `frame { frame: VideoFrame \| ImageBitmap, timestamp }`, `face { enabled }`, and `result { hands: RawHand[], face?: RawFace, timestamp, inferenceMs }` with `RawHand = { landmarks: Landmark[21], worldLandmarks, label, score }`. This is the `any` boundary, wrapped in a typed adapter as the style rules require. |
-| `src/tracking/tracker.worker.ts` | Module worker. Creates `HandLandmarker` (VIDEO mode, `numHands: 2`, GPU delegate, CPU fallback if GPU init throws). Creates `FaceLandmarker` lazily on `face: true` and closes it on `false`. Calls `detectForVideo(frame, timestamp)`, closes the frame, posts the result. |
-| `src/tracking/camera.ts` | `getUserMedia` (front camera, 640×480 preferred). Returns the stream and a frame source: `MediaStreamTrackProcessor` where available (Chrome, Edge) for zero-copy `VideoFrame`s, otherwise `createImageBitmap(video)` on rAF. |
-| `src/tracking/useTracker.ts` | React hook. Starts camera and worker, sends frames with at most one in flight (frames are dropped while the worker is busy, so tracking can never queue up or block render), exposes `{ result, trackerFps, status }` and `setFaceEnabled`. Stops everything on unmount. |
-| `src/features/types.ts` | `Vector3`, `Landmark`, `Handedness = 'left' \| 'right'`, and `HandInfo = { x, y, z, isOpen, roll, normal: Vector3, velocity: Vector3, handedness, confidence }`: exactly the old shape plus the two new fields. |
-| `src/features/handInfo.ts` | `landmarksToHandInfo(landmarks, handedness, prev, dt): HandInfo`. Centroid of the 21 points. Openness from fingertip-to-palm-centre distance normalised by wrist-to-middle-MCP length. Roll from the index-MCP → pinky-MCP vector. Palm normal = normalised cross of wrist→index-MCP and wrist→pinky-MCP, sign fixed per hand so it points out of the palm. Velocity from `prev` centroid over `dt`, EMA-smoothed. Handedness correction: MediaPipe labels the unmirrored image, so a front camera reports the user's right hand as `Left`; swap the label and mirror `x` so `x` grows toward the user's right. To be replaced by a port of `handTracking.ts` when the file is available. |
-| `src/features/vec.ts` | Small vector helpers: sub, cross, length, normalize. |
-| `src/ui/DebugOverlay.tsx` | 2D canvas above the WebGL canvas. Toggle with `D`. Draws the 21 landmarks and connections per hand with the handedness label, plus tracker FPS and render FPS as two separate counters. `R` dumps the latest raw result to the console as JSON; that is how fixtures get recorded. |
-| `src/ui/useKey.ts` | Keydown hook for the overlay toggles. |
-| `src/ui/fps.ts` | Exponential moving average of frame intervals, used by both counters. |
-| `tests/fixtures/hands/open-hand.json`, `tests/fixtures/hands/closed-fist.json` | One recorded frame each: 21 landmarks, the MediaPipe handedness label and score. |
-| `tests/features/handInfo.test.ts` | Open hand `isOpen > 0.7`, fist `isOpen < 0.3`, `|normal| ≈ 1` for both, a frame labelled `Left` by MediaPipe comes out `right`, velocity is zero when `prev` equals the current frame and equals displacement / dt otherwise. |
+| `scripts/syncMediaPipeAssets.mjs` | Copies `node_modules/@mediapipe/tasks-vision/wasm/*` to `public/mediapipe/wasm/` and fetches the two `.task` models into `public/mediapipe/models/`, pinned by exact URL and SHA-256. Both folders are gitignored. |
+| `src/tracking/types.ts` | Tracker output: `Landmark`, `RawHand` (label, score, 21 normalised and 21 world landmarks), `RawFace`, `TrackerResult` (timestamp, frame size, hands, face, inference time), `Delegate`, and `HandFixture`, the on-disk form the `R` key writes and tests read. |
+| `src/tracking/protocol.ts` | Typed messages both ways: `init`, `frame`, `face`, `close` in; `ready` (delegate, fallback reason), `result`, `face` status and `error` out. |
+| `src/tracking/tracker.worker.ts` | Module worker. Loads the ES-module wasm build, creates `HandLandmarker` (video mode, two hands), creates and closes `FaceLandmarker` on demand, guards timestamps, closes every frame. |
+| `src/tracking/camera.ts` | `getUserMedia` and the frame source: `MediaStreamTrackProcessor` where it exists, otherwise `createImageBitmap(video)` on rAF. Drops frames at the source while the worker is busy. |
+| `src/tracking/useTracker.ts` | React hook: start, stop, one frame in flight, latest result, status (state, delegate, fallback reason, frame source, face on/off, tracker FPS, error). |
+| `src/features/types.ts` | `Vector3`, `Handedness`, `HandInfo` with the conventions above in doc comments. |
+| `src/features/vec.ts` | sub, cross, length, normalize, dist. |
+| `src/features/handInfo.ts` | `landmarksToHandInfo(hand, aspect, prev, dt)`, `correctHandedness`, `mirrorX`. |
+| `src/ui/useHands.ts` | Steps the feature layer once per tracker result and remembers the previous frame per hand for velocity. |
+| `src/ui/useKey.ts` | Single-key shortcuts, ignored while a form control has focus. |
+| `src/ui/recordFixture.ts` | `R`: serialises the latest result as a `HandFixture` to the console and clipboard. |
+| `src/ui/DebugOverlay.tsx` | `D`: mirrored camera preview with landmarks and corrected handedness labels, delegate and fallback reason, frame source, tracker FPS, render FPS, face status, per-hand openness, roll, distance and palm direction. `F` toggles the face landmarker and draws its points. |
+| `src/ui/status.ts` | One place that turns `TrackerStatus` into the text the panel and the overlay show. |
+| `tests/fixtures/hands/*.json` | Six synthetic fixtures, see below. |
+| `tests/features/handInfo.test.ts` | Openness, unit normal, handedness swap, palm-normal sign in all four cases, mirrored x, velocity (zero at rest, exact for a one-palm-length move, toward the camera when the hand grows, frame-rate independent), roll. |
+| `tsconfig.worker.json` | The worker compiles against the WebWorker lib; the app project excludes `*.worker.ts`. |
 
-### Files to modify
+Modified: `src/ui/App.tsx` (tracker, hands, keys, overlay), `src/ui/ControlPanel.tsx` (start/stop tracking and status), `src/ui/ParticleCanvas.tsx` and `src/sim/ParticleScene.ts` (render FPS exposed through a ref), `vite.config.ts` (`worker.format = 'es'`), `package.json` (asset hooks), `tsconfig.app.json`, `tsconfig.json`, `.gitignore`, `src/ui/styles.css`.
 
-- `src/ui/App.tsx`: mount `useTracker`, render `DebugOverlay`, keep the particle demo running untouched. It is the load the "render FPS does not drop" criterion is measured against.
-- `src/sim/ParticleScene.ts`: expose render FPS for the overlay through a read-only getter.
-- `vite.config.ts`: `worker: { format: 'es' }`.
-- `package.json`: `predev` and `prebuild` hooks for the asset sync. No new runtime dependencies expected.
-- `.gitignore`: `public/mediapipe/`.
+Deleted: nothing. Hands do not touch particles until `GestureState` exists.
 
-### Files to delete
+Tracking is off until the user presses "Start camera tracking" in the panel, so render FPS can be read before and after tracking starts. Phase 5's start screen replaces that button.
 
-None. Phase 0 left no dead code, and hands do not touch particles until `GestureState` exists (Phases 2 and 3).
+### Fixtures
 
-### Risks to check first
+Six synthetic frames generated from a hand model whose anatomy decides the normal sign: right hand, palm toward the camera, fingers up, thumb toward the user's left; the left hand is its mirror; "palm away" is a half turn about the vertical axis. Each file is one `TrackerResult` in exactly the shape the `R` key writes, plus `"synthetic": true` and a note. Tests are keyed by file name, so recording over a file with a real hand changes nothing in the code. `open-hand` and `right-palm-toward` hold the same pose on purpose, so each can be re-recorded independently.
 
-- The GPU delegate inside a worker needs WebGL2 on an `OffscreenCanvas`. Fine in Chrome and Edge; falls back to CPU elsewhere.
-- Safari has no `MediaStreamTrackProcessor`; the `ImageBitmap` path is the fallback and costs one copy per frame.
-- Model files are fetched once at install time into a gitignored folder by default. If you would rather commit them (about 12 MB total), say so.
+### Verification without a camera
+
+Headless Chromium with a fake camera exercises the whole chain: wasm load from `public/`, delegate report, frame transfer and closing, face landmarker create and close, tracker FPS, no third-party hosts. Detection on a real hand and the three anatomical conventions (handedness swap, mirror alignment, normal sign) can only be confirmed by you; the checklist is in the phase log.
 
 ## 6. Phase log
 
