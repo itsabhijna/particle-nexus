@@ -2,21 +2,25 @@ import {
   AdditiveBlending,
   BufferAttribute,
   BufferGeometry,
+  CanvasTexture,
   Color,
   DynamicDrawUsage,
   PerspectiveCamera,
   Points,
   PointsMaterial,
   Scene,
+  SRGBColorSpace,
   WebGLRenderer,
 } from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { CpuParticles, MAX_DT } from './CpuParticles'
 import { formations } from './formations'
+import { mulberry32 } from './random'
 import { DEFAULT_SETTINGS, type ParticleSettings } from './types'
 
 const BACKGROUND = '#05060b'
 const FPS_SMOOTHING = 0.1
+const SPRITE_SIZE = 64
 
 interface Field {
   sim: CpuParticles
@@ -36,6 +40,7 @@ export class ParticleScene {
   private readonly camera = new PerspectiveCamera(50, 1, 0.1, 100)
   private readonly controls: OrbitControls
   private readonly material: PointsMaterial
+  private readonly sprite: CanvasTexture
   private readonly observer: ResizeObserver
   private readonly host: HTMLElement
   private field: Field
@@ -64,14 +69,18 @@ export class ParticleScene {
     this.controls.minDistance = 3
     this.controls.maxDistance = 20
 
+    this.sprite = softDot()
     this.material = new PointsMaterial({
       color: this.settings.baseColor,
-      size: 0.04,
+      map: this.sprite,
+      size: 0.075,
       sizeAttenuation: true,
       transparent: true,
-      opacity: 0.85,
+      opacity: 0.9,
       blending: AdditiveBlending,
       depthWrite: false,
+      // Per-particle brightness lives in the colour attribute; the material colour stays the tint.
+      vertexColors: true,
     })
 
     this.field = this.createField(this.settings)
@@ -107,6 +116,7 @@ export class ParticleScene {
     this.controls.dispose()
     this.field.geometry.dispose()
     this.material.dispose()
+    this.sprite.dispose()
     this.renderer.dispose()
     this.canvas.remove()
   }
@@ -118,6 +128,7 @@ export class ParticleScene {
     positions.setUsage(DynamicDrawUsage)
     const geometry = new BufferGeometry()
     geometry.setAttribute('position', positions)
+    geometry.setAttribute('color', new BufferAttribute(brightness(settings.particleCount), 3))
     return { sim, geometry, positions, points: new Points(geometry, this.material) }
   }
 
@@ -142,4 +153,38 @@ export class ParticleScene {
     this.camera.aspect = width / height
     this.camera.updateProjectionMatrix()
   }
+}
+
+
+/** A radial falloff sprite so points render as soft glows rather than hard squares. */
+function softDot(): CanvasTexture {
+  const canvas = document.createElement('canvas')
+  canvas.width = SPRITE_SIZE
+  canvas.height = SPRITE_SIZE
+  const ctx = canvas.getContext('2d')
+  if (ctx) {
+    const half = SPRITE_SIZE / 2
+    const gradient = ctx.createRadialGradient(half, half, 0, half, half, half)
+    gradient.addColorStop(0, 'rgba(255, 255, 255, 1)')
+    gradient.addColorStop(0.3, 'rgba(255, 255, 255, 0.6)')
+    gradient.addColorStop(1, 'rgba(255, 255, 255, 0)')
+    ctx.fillStyle = gradient
+    ctx.fillRect(0, 0, SPRITE_SIZE, SPRITE_SIZE)
+  }
+  const texture = new CanvasTexture(canvas)
+  texture.colorSpace = SRGBColorSpace
+  return texture
+}
+
+/** Grey per-particle multipliers: many dim, a few bright, so the field has depth instead of a flat glow. */
+function brightness(count: number): Float32Array {
+  const out = new Float32Array(count * 3)
+  const rand = mulberry32(99)
+  for (let i = 0; i < count; i++) {
+    const level = 0.35 + 0.65 * rand() ** 2
+    out[i * 3] = level
+    out[i * 3 + 1] = level
+    out[i * 3 + 2] = level
+  }
+  return out
 }
