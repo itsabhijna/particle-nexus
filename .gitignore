@@ -148,3 +148,6 @@ vite.config.ts.timestamp-*
 .idea
 .vscode/*
 !.vscode/extensions.json
+
+# MediaPipe wasm runtime and models, synced from node_modules and pinned downloads by scripts/syncMediaPipeAssets.mjs
+public/mediapipe/
