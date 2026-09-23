@@ -1,16 +1,11 @@
 import { FORMATION_IDS, PARTICLE_COUNT_RANGE, type FormationId, type ParticleSettings } from '../sim/types'
 import type { TrackerStatus } from '../tracking/useTracker'
+import { FormationGlyph } from './FormationGlyph'
+import { FORMATION_LABELS } from './formations'
+import { Slider } from './Slider'
 import { describeTracking } from './status'
 
-const FORMATION_LABELS: Record<FormationId, string> = {
-  saturn: 'Saturn',
-  galaxy: 'Spiral galaxy',
-  helix: 'Double helix',
-  tunnel: 'Vortex tunnel',
-  heart: 'Heart',
-  sunflower: 'Sunflower',
-  swarm: 'Bio swarm',
-}
+const PRESET_COLOURS = ['#7cc7ff', '#c8a4ff', '#ff7ca8', '#ffb27c', '#fff08a', '#7cffc4', '#f4f6ff']
 
 interface Props {
   settings: ParticleSettings
@@ -21,74 +16,111 @@ interface Props {
 }
 
 export function ControlPanel({ settings, onChange, tracking, onStartTracking, onStopTracking }: Props) {
-  const trackingActive = tracking.state === 'starting' || tracking.state === 'running'
   const update = <K extends keyof ParticleSettings>(key: K, value: ParticleSettings[K]) =>
     onChange({ ...settings, [key]: value })
+  const trackingActive = tracking.state === 'starting' || tracking.state === 'running'
+  const customColour = !PRESET_COLOURS.includes(settings.baseColor.toLowerCase())
 
   return (
     <aside className="panel" aria-label="Particle controls">
-      <h1>Particle Nexus</h1>
+      <header className="panel-head">
+        <div className="wordmark-row">
+          <h1 className="wordmark">
+            Particle <em>Nexus</em>
+          </h1>
+          <span className="phase-tag">phase 1</span>
+        </div>
+        <p className="tagline">gesture-driven particle field</p>
+      </header>
 
-      <label>
-        <span>Formation</span>
-        <select value={settings.formation} onChange={(e) => update('formation', e.target.value as FormationId)}>
+      <div className="section" role="group" aria-label="Formation">
+        <p className="section-title">
+          Formation <span className="section-value">{FORMATION_LABELS[settings.formation]}</span>
+        </p>
+        <div className="formations">
           {FORMATION_IDS.map((id) => (
-            <option key={id} value={id}>
-              {FORMATION_LABELS[id]}
-            </option>
+            <label key={id} className="formation" title={FORMATION_LABELS[id]}>
+              <input
+                type="radio"
+                name="formation"
+                value={id}
+                checked={settings.formation === id}
+                onChange={() => update('formation', id as FormationId)}
+              />
+              <FormationGlyph id={id} />
+              <span className="sr-only">{FORMATION_LABELS[id]}</span>
+            </label>
           ))}
-        </select>
-      </label>
+        </div>
+      </div>
 
-      <label>
-        <span>
-          Particles <output>{settings.particleCount.toLocaleString()}</output>
-        </span>
-        <input
-          type="range"
-          min={PARTICLE_COUNT_RANGE.min}
-          max={PARTICLE_COUNT_RANGE.max}
-          step={PARTICLE_COUNT_RANGE.step}
-          value={settings.particleCount}
-          onChange={(e) => update('particleCount', Number(e.target.value))}
-        />
-      </label>
+      <Slider
+        label="Particles"
+        value={settings.particleCount}
+        display={settings.particleCount.toLocaleString()}
+        min={PARTICLE_COUNT_RANGE.min}
+        max={PARTICLE_COUNT_RANGE.max}
+        step={PARTICLE_COUNT_RANGE.step}
+        onChange={(v) => update('particleCount', v)}
+      />
 
-      <label>
-        <span>
-          Speed <output>{settings.baseSpeed.toFixed(1)}×</output>
-        </span>
-        <input
-          type="range"
-          min={0.2}
-          max={3}
-          step={0.1}
-          value={settings.baseSpeed}
-          onChange={(e) => update('baseSpeed', Number(e.target.value))}
-        />
-      </label>
+      <Slider
+        label="Speed"
+        value={settings.baseSpeed}
+        display={`${settings.baseSpeed.toFixed(1)}×`}
+        min={0.2}
+        max={3}
+        step={0.1}
+        onChange={(v) => update('baseSpeed', v)}
+      />
 
-      <label>
-        <span>Colour</span>
-        <input type="color" value={settings.baseColor} onChange={(e) => update('baseColor', e.target.value)} />
-      </label>
+      <div className="section" role="group" aria-label="Colour">
+        <p className="section-title">
+          Colour <span className="section-value">{settings.baseColor}</span>
+        </p>
+        <div className="swatches">
+          {PRESET_COLOURS.map((colour) => (
+            <label key={colour} className="swatch" title={colour} style={{ color: colour }}>
+              <input
+                type="radio"
+                name="colour"
+                value={colour}
+                checked={settings.baseColor.toLowerCase() === colour}
+                onChange={() => update('baseColor', colour)}
+              />
+              <span />
+            </label>
+          ))}
+          <label className={`swatch swatch-custom${customColour ? ' is-active' : ''}`} title="Custom colour">
+            <input type="color" value={settings.baseColor} onChange={(e) => update('baseColor', e.target.value)} />
+            <span />
+          </label>
+        </div>
+      </div>
 
-      <section className="panel-tracking" aria-label="Hand tracking">
-        <span>
-          Tracking <output>{describeTracking(tracking)}</output>
-        </span>
+      <div className="section tracking" role="group" aria-label="Hand tracking">
+        <p className="section-title">
+          <span className={`led led-${tracking.state}`} aria-hidden="true" />
+          Tracking <span className="section-value">{tracking.state === 'error' ? 'error' : describeTracking(tracking)}</span>
+        </p>
         {trackingActive ? (
-          <button type="button" onClick={onStopTracking}>
+          <button type="button" className="button ghost" onClick={onStopTracking}>
             Stop tracking
           </button>
         ) : (
-          <button type="button" onClick={onStartTracking}>
+          <button type="button" className="button" onClick={onStartTracking}>
             Start camera tracking
           </button>
         )}
-      </section>
+        {tracking.state === 'error' && tracking.error ? <p className="note error">{tracking.error}</p> : null}
+      </div>
 
-      <p className="hint">Particles are the Phase 0 CPU stand-in; tracked hands do not drive them yet. D toggles the debug overlay. Drag to orbit.</p>
+      <footer className="panel-foot">
+        <span>
+          <kbd>D</kbd> debug overlay
+        </span>
+        <span>drag to orbit</span>
+      </footer>
     </aside>
   )
 }

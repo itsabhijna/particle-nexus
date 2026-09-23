@@ -46,9 +46,11 @@ export function DebugOverlay({ visible, videoRef, status, result, hands, renderF
 
   return (
     <aside className="debug" hidden={!visible} aria-label="Tracking debug overlay">
+      <header className="debug-head">
+        <span className={`led led-${status.state}`} aria-hidden="true" />
+        Tracker <span className="section-value">{describeTracking(status)}</span>
+      </header>
       <dl className="debug-stats">
-        <dt>tracking</dt>
-        <dd data-stat="tracking">{describeTracking(status)}</dd>
         <dt>delegate</dt>
         <dd data-stat="delegate">
           {status.delegate ?? '–'}
@@ -65,18 +67,29 @@ export function DebugOverlay({ visible, videoRef, status, result, hands, renderF
         <dd data-stat="render">{renderFps().toFixed(1)} fps</dd>
         <dt>face</dt>
         <dd data-stat="face">{face}</dd>
-        <dt>right</dt>
+        <dt className="hand-right">right</dt>
         <dd data-stat="right">{describeHand(hands.right)}</dd>
-        <dt>left</dt>
+        <dt className="hand-left">left</dt>
         <dd data-stat="left">{describeHand(hands.left)}</dd>
       </dl>
+      <span className="sr-only" data-stat="tracking">{describeTracking(status)}</span>
       {/* The video is CSS-mirrored so the user sees a mirror. The canvas is not: it plots mirrorX(landmark.x),
           the same function HandInfo.x goes through, so wrong mirroring in the data shows as dots off the hand. */}
       <div className="debug-preview" style={{ aspectRatio: result ? `${result.width} / ${result.height}` : '4 / 3' }}>
         <video ref={videoRef} muted playsInline autoPlay />
         <canvas ref={canvasRef} />
       </div>
-      <p className="hint">D overlay · F face landmarker · R copy fixture JSON</p>
+      <p className="debug-keys">
+        <span>
+          <kbd>D</kbd> overlay
+        </span>
+        <span>
+          <kbd>F</kbd> face landmarker
+        </span>
+        <span>
+          <kbd>R</kbd> copy fixture
+        </span>
+      </p>
     </aside>
   )
 }
