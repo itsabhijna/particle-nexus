@@ -186,6 +186,13 @@ Six synthetic frames generated from a hand model whose anatomy decides the norma
 
 Headless Chromium with a fake camera exercises the whole chain: wasm load from `public/`, delegate report, frame transfer and closing, face landmarker create and close, tracker FPS, no third-party hosts. Detection on a real hand and the three anatomical conventions (handedness swap, mirror alignment, normal sign) can only be confirmed by you; the checklist is in the phase log.
 
+### Found while implementing
+
+- **One task per module worker, unless the loader URL changes.** MediaPipe loads its wasm loader script for every task it creates, reads the `ModuleFactory` global the script sets, then clears that global. In a module worker the script arrives through `import()`, which never re-runs a cached module, so the second task (the face landmarker, or a hand landmarker after a restart) failed with "ModuleFactory not set". The worker now appends `?instance=N` to the loader path per creation; the wasm binary itself is unaffected and stays cached.
+- **MediaPipe phones home.** Every task starts a logger that batches usage events and posts them to `odml.pa.googleapis.com` with an embedded API key, on a 60-second timer and on close. There is no option to turn it off. The worker overrides `fetch` for that one host and rejects the request; MediaPipe handles the rejection like a network error and disables its logger. Headless runs confirm `localhost` is the only host contacted. If you would rather allow it, delete the `TELEMETRY_HOST` block at the top of `tracker.worker.ts`.
+- **Face landmarker failures do not loop.** A creation error now reports once, leaves the face off, and the next `F` tries again.
+- **Harmless console noise.** MediaPipe prints its own glog lines (`W0923 … gl_context.cc`) and TensorFlow Lite prints `INFO: Created TensorFlow Lite XNNPACK delegate for CPU` through `console.error`. Neither is ours; `[tracker]` prefixes mark our warnings.
+
 ## 6. Phase log
 
 ### Phase 0 — 2026-09-12
@@ -193,3 +200,50 @@ Headless Chromium with a fake camera exercises the whole chain: wasm load from `
 - Changed: plain Vite + React + TypeScript repo with oxlint and Vitest; Three.js and MediaPipe Tasks Vision installed from npm; CPU particle stand-in demo with seven formations; smoke tests; placeholder README; this plan. No CDN scripts, import maps, Gemini wiring or MediaPipe globals remain.
 - Not done: porting the original demo and summarising the old code from source, because the export files were not available (see "Where things stand").
 - Next: your review of this plan, then Phase 1 as listed in section 5.
+
+### Phase 1 — 2026-09-23
+
+Changed:
+
+- `src/tracking/`: HandLandmarker 1.0.1 in a module worker, video mode, two hands, GPU delegate with CPU fallback and the running delegate reported to the UI. FaceLandmarker created only on request and closed on request, with the same fallback. Frames travel in the transfer list and are closed in `finally`. Timestamps are bumped to stay strictly increasing inside the worker. One frame in flight; the source drops the rest. `MediaStreamTrackProcessor` on Chrome and Edge, `createImageBitmap` elsewhere.
+- `src/features/`: `HandInfo` with the conventions in section 5. Openness, roll, palm normal, distance and velocity as described; handedness swapped for the raw camera image; `mirrorX` shared with the overlay. Re-derived, marked `// TODO: reconcile with handTracking.ts`.
+- `tests/fixtures/hands/`: six synthetic frames in the R-key format. `tests/features/handInfo.test.ts`: 22 cases; 33 tests in total pass.
+- `src/ui/`: debug overlay on `D` (mirrored preview, landmarks, corrected labels, delegate and fallback reason, frame source, tracker and render FPS, face state, per-hand openness, roll, distance, palm direction, speed), `F` toggles the face landmarker, `R` copies a fixture. "Start camera tracking" in the panel. Render FPS comes from the scene.
+- `scripts/syncMediaPipeAssets.mjs`: wasm copied from `node_modules`, models fetched once and pinned by URL and SHA-256, verified on every run, loud failure on mismatch. Runs on `postinstall`, `predev`, `prebuild`.
+- Findings above: loader URL per task, telemetry refused.
+
+Verified here, headless Chromium 141 with a fake camera and SwiftShader software GL (4 cores):
+
+| Check | Result |
+|---|---|
+| test, lint, typecheck, build | pass |
+| Worker start, delegate | GPU (software GL), reported in overlay |
+| Frame source | `track-processor`, 640×480 |
+| Inference | about 330 ms per frame under SwiftShader |
+| Face landmarker | created on `F`, "on · no face" with the synthetic camera, closed on `F` |
+| `R` | fixture JSON with `"synthetic": false` written |
+| Stop, start again | second worker comes up, results flow |
+| Hosts contacted | `localhost` only |
+| Render FPS before → during tracking | 40 → 19 |
+
+The render-FPS drop is expected in this environment and is not the measurement you asked for: SwiftShader executes both the particle rendering and the worker's "GPU" delegate on the same four CPU cores. On a laptop with a real GPU the worker's work leaves the main thread alone; please read both counters yourself (step 8 below).
+
+Not done:
+
+- Porting `handTracking.ts`: the reference branch was not available. The re-derived maths is marked and section 5 lists every convention so a port can be compared line by line.
+- Anything that needs a real hand: detection quality, the handedness swap, mirror alignment and the palm-normal sign are all tested only against synthetic geometry.
+
+Manual checklist for you:
+
+1. `npm install` (fetches the two models), `npm run dev`, open the app, press "Start camera tracking", allow the camera, press `D`.
+2. Right hand alone in view: the label next to the wrist reads `right` and the "right" row in the overlay fills in.
+3. Left hand alone: `left`.
+4. Move a hand around the frame: the dots sit on your hand in the preview with no mirror offset. If they move opposite to the hand, the swap assumption is wrong for your camera; tell me.
+5. Palm toward the camera: the row says `palm toward (+0.9…)`. Turn the hand over: `palm away (−0.9…)`. Repeat with the other hand.
+6. Open hand: `open` near 1. Fist: near 0.
+7. Tilt the hand clockwise as you see it: `roll` grows positive.
+8. Read `render` FPS before and after "Start camera tracking". It should not change. The `delegate` row should say GPU; if it says CPU, the fallback reason is next to it.
+9. `F`: `face` becomes `on · face found` with dots on your face; `F` again: `off`. The DevTools console shows no `[tracker]` lines.
+10. Hold a pose from the fixture list, press `R`, paste the clipboard into the matching `tests/fixtures/hands/*.json`, fill in `note`, run `npm test`.
+
+Next: your review, then Phase 2 (gesture window, detectors, hysteresis, `GestureState`).
