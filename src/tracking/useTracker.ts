@@ -87,7 +87,9 @@ export function useTracker(): Tracker {
           const meter = fps.current
           const t = message.result.timestamp
           if (meter.lastTimestamp > 0 && t > meter.lastTimestamp) {
-            meter.value += (1000 / (t - meter.lastTimestamp) - meter.value) * FPS_SMOOTHING
+            const instant = 1000 / (t - meter.lastTimestamp)
+            // Seed the average with the first interval so the readout does not crawl up from zero.
+            meter.value = meter.value === 0 ? instant : meter.value + (instant - meter.value) * FPS_SMOOTHING
           }
           meter.lastTimestamp = t
           setResult(message.result)
