@@ -1,5 +1,6 @@
-import { FORMATION_IDS, PARTICLE_COUNT_RANGE, type FormationId, type ParticleSettings } from '../sim/types'
 import type { GestureState } from '../gestures/types'
+import type { CountRange, StageMode } from '../sim/stage'
+import { FORMATION_IDS, type FormationId, type ParticleSettings } from '../sim/types'
 import type { TrackerStatus } from '../tracking/useTracker'
 import { FormationGlyph } from './FormationGlyph'
 import { FORMATION_LABELS } from './formations'
@@ -12,13 +13,16 @@ const PRESET_COLOURS = ['#7cc7ff', '#c8a4ff', '#ff7ca8', '#ffb27c', '#fff08a', '
 interface Props {
   settings: ParticleSettings
   onChange: (next: ParticleSettings) => void
+  counts: CountRange
+  /** null until the stage has chosen its backend. */
+  mode: StageMode | null
   tracking: TrackerStatus
   gesture: GestureState
   onStartTracking: () => void
   onStopTracking: () => void
 }
 
-export function ControlPanel({ settings, onChange, tracking, gesture, onStartTracking, onStopTracking }: Props) {
+export function ControlPanel({ settings, onChange, counts, mode, tracking, gesture, onStartTracking, onStopTracking }: Props) {
   const update = <K extends keyof ParticleSettings>(key: K, value: ParticleSettings[K]) =>
     onChange({ ...settings, [key]: value })
   const trackingActive = tracking.state === 'starting' || tracking.state === 'running'
@@ -31,9 +35,16 @@ export function ControlPanel({ settings, onChange, tracking, gesture, onStartTra
           <h1 className="wordmark">
             Particle <em>Nexus</em>
           </h1>
-          <span className="phase-tag">phase 2</span>
+          <span className="phase-tag">phase 3</span>
         </div>
-        <p className="tagline">gesture-driven particle field</p>
+        <p className="tagline">
+          gesture-driven particle field
+          {mode === 'cpu' ? (
+            <span className="badge" title="WebGPU is not available here, so the particles run on the CPU over WebGL, capped at 20,000.">
+              reduced mode
+            </span>
+          ) : null}
+        </p>
       </header>
 
       <div className="section" role="group" aria-label="Formation">
@@ -61,9 +72,9 @@ export function ControlPanel({ settings, onChange, tracking, gesture, onStartTra
         label="Particles"
         value={settings.particleCount}
         display={settings.particleCount.toLocaleString()}
-        min={PARTICLE_COUNT_RANGE.min}
-        max={PARTICLE_COUNT_RANGE.max}
-        step={PARTICLE_COUNT_RANGE.step}
+        min={counts.min}
+        max={counts.max}
+        step={counts.step}
         onChange={(v) => update('particleCount', v)}
       />
 

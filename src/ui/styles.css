@@ -150,6 +150,19 @@ body,
   color: var(--muted);
 }
 
+.badge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 7px;
+  font: 500 10px/1.4 var(--font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #1c1206;
+  background: var(--warm);
+  border-radius: 999px;
+  vertical-align: 1px;
+}
+
 .section {
   display: grid;
   gap: 9px;

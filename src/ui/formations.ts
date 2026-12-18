@@ -8,4 +8,5 @@ export const FORMATION_LABELS: Record<FormationId, string> = {
   heart: 'Heart',
   sunflower: 'Sunflower',
   swarm: 'Bio swarm',
+  face: 'Face silhouette',
 }

@@ -60,6 +60,14 @@ const GLYPHS: Record<FormationId, () => ReactNode> = {
       ))}
     </>
   ),
+  face: () => (
+    <>
+      <ellipse cx="12" cy="12" rx="7" ry="9" />
+      <circle cx="9.2" cy="10.2" r="1" fill="currentColor" stroke="none" />
+      <circle cx="14.8" cy="10.2" r="1" fill="currentColor" stroke="none" />
+      <path d="M9 15.5c1.8 1.6 4.2 1.6 6 0" />
+    </>
+  ),
 }
 
 export function FormationGlyph({ id }: { id: FormationId }) {
