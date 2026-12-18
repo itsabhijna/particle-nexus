@@ -328,3 +328,31 @@ Next: your review, then Phase 2 (gesture window, detectors, hysteresis, `Gesture
 
 Not a phase; requested between Phase 1 and Phase 2. The chrome gained a visual system: an Instrument Serif wordmark and IBM Plex Mono readouts, both self-hosted from npm so the runtime still touches no third party; a glyph tile per formation instead of the native select; colour swatches with a custom-colour well; styled sliders; a status LED for tracking; the overlay laid out as an instrument readout with key chips; a quiet vignette over the stage. Particles render as soft radial sprites with per-particle brightness instead of hard squares. Pipeline code is untouched: the changes live in `src/ui/` and in the material setup of `src/sim/ParticleScene.ts`. Found and fixed on the way: letter shortcuts were swallowed while a tile or swatch had focus. A follow-up fixed the camera in place and gave each formation its own spin axis and rate: the auto-orbiting camera had been showing the tilted discs edge-on for part of every turn, which read as noise rather than shape. Drift is gentler, and a formation switch folds the current turn into the particles so nothing snaps.
 
+### Phase 2 — 2026-12-18
+
+Changed:
+
+- `src/gestures/`: `Power` and `GestureState` exactly as specified; `GestureWindow`, immutable, 15 frames; five detectors, one file each, scored as in section 6; a pure hysteresis state machine with activate 0.5, release 0.3, six frames to activate and ten to release, all four as options for Phase 5.
+- Five synthetic gesture windows in the `G`-key format and 25 new tests, 65 in total: the confusion matrix (each detector at least 0.6 on its own fixture, at most 0.3 on every other), the state machine settling on each fixture frame by frame, a 3-frame blip ignored, activation on the sixth frame, release on the tenth, jitter around the activation threshold held, an interrupted streak restarted, a direct handover to a six-frame challenger, counter reporting, and `GestureState` packing.
+- UI: a GESTURE row with the power label and an intensity bar; overlay rows for the power, all five live scores and the candidate and release counters; `G` copies the current window as a fixture. Nothing drives the particles yet.
+
+Verified here, headless Chromium with the fake camera: the label stays neutral with no hands, every score reads 0, the window fills to 15, `G` writes a fixture with `"synthetic": false`, no console problems. Lint, typecheck, tests and build pass.
+
+Not done:
+
+- Thresholds are tuned on synthetic windows only. Expect to move a constant or two after your first recordings; each is one number in one detector file, and the overlay shows all five scores live so you can see which one to move.
+- Nothing fires without hands, which is the one thing a fake camera can prove.
+
+Manual checklist for you:
+
+1. Start tracking, press `D`. The `machine` row's window count reaches 15 and the `scores` row changes every frame.
+2. One open hand held still: `attract` climbs past 0.5 and the GESTURE row reads Attract about a fifth of a second later, then holds while you stay still.
+3. Bring the other hand in facing the first, about a hand's width apart: `attract` falls, `qiBall` rises, the label switches to Qi ball after six frames.
+4. Both palms toward the camera, push forward twenty or thirty centimetres: Push during the motion, released about a third of a second after you stop.
+5. Both hands sweep left or right together: Clouds.
+6. One hand draws a circle the size of a plate: Spiral. A straight sweep must not trigger it.
+7. Hold any pose and relax it slowly: the label must not flicker at the boundary; the `machine` row shows release counting up to 10 before it drops.
+8. Mid-pose, press `G` and save the clipboard as `tests/fixtures/gestures/<gesture>.json`, then `npm test` reports which detectors, if any, confuse it.
+
+Next: Phase 3, the GPU particle simulation driven by `GestureState`.
+
