@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CpuParticles } from '../src/sim/CpuParticles'
-import { formations } from '../src/sim/formations'
+import { FORMATION_SPIN, formations } from '../src/sim/formations'
 import { FORMATION_IDS } from '../src/sim/types'
 
 describe('formations', () => {
@@ -11,6 +11,12 @@ describe('formations', () => {
       expect(Number.isFinite(value)).toBe(true)
       expect(Math.abs(value)).toBeLessThan(6)
     }
+  })
+
+  it.each(FORMATION_IDS)('%s spins about a unit axis at a finite rate', (id) => {
+    const { axis, rate } = FORMATION_SPIN[id]
+    expect(Math.hypot(axis[0], axis[1], axis[2])).toBeCloseTo(1, 6)
+    expect(Number.isFinite(rate) && rate >= 0).toBe(true)
   })
 
   it('is deterministic across calls', () => {

@@ -12,7 +12,7 @@ const DAMPING = 3.5 // 1/s, a little under critical so arrivals overshoot softly
 const ALPHA = DAMPING / 2
 // Damped angular frequency; STIFFNESS > ALPHA² keeps the closed form real (under-damped).
 const OMEGA = Math.sqrt(STIFFNESS - ALPHA * ALPHA)
-const DRIFT_ACCEL = 0.6
+const DRIFT_ACCEL = 0.35 // gentle enough to read as breathing, not shimmer
 const SCATTER_RADIUS = 7
 
 /** rAF pauses while a tab is hidden; without a cap the first frame back would integrate seconds at once. */

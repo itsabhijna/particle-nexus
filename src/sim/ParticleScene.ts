@@ -10,11 +10,12 @@ import {
   PointsMaterial,
   Scene,
   SRGBColorSpace,
+  Vector3,
   WebGLRenderer,
 } from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { CpuParticles, MAX_DT } from './CpuParticles'
-import { formations } from './formations'
+import { FORMATION_SPIN, formations } from './formations'
 import { mulberry32 } from './random'
 import { DEFAULT_SETTINGS, type ParticleSettings } from './types'
 
@@ -43,6 +44,7 @@ export class ParticleScene {
   private readonly sprite: CanvasTexture
   private readonly observer: ResizeObserver
   private readonly host: HTMLElement
+  private readonly spinAxis = new Vector3(0, 1, 0)
   private field: Field
   private settings: ParticleSettings = DEFAULT_SETTINGS
   private frame = 0
@@ -61,13 +63,17 @@ export class ParticleScene {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
     this.renderer.setClearColor(new Color(BACKGROUND))
 
-    this.camera.position.set(0, 1.8, 7.5)
+    // The camera holds still a little above the stage and each formation turns on its own axis.
+    // An orbiting camera showed the tilted discs edge-on for part of every revolution.
+    this.camera.position.set(0, 1.8, 8.5)
     this.controls = new OrbitControls(this.camera, this.canvas)
     this.controls.enableDamping = true
     this.controls.enablePan = false
-    this.controls.autoRotate = true
+    this.controls.rotateSpeed = 0.6
     this.controls.minDistance = 3
     this.controls.maxDistance = 20
+    this.controls.minPolarAngle = Math.PI * 0.15
+    this.controls.maxPolarAngle = Math.PI * 0.6
 
     this.sprite = softDot()
     this.material = new PointsMaterial({
@@ -85,6 +91,7 @@ export class ParticleScene {
 
     this.field = this.createField(this.settings)
     this.scene.add(this.field.points)
+    this.resetSpin(this.settings)
 
     this.observer = new ResizeObserver(() => this.resize())
     this.observer.observe(host)
@@ -100,8 +107,13 @@ export class ParticleScene {
       this.field.geometry.dispose()
       this.field = this.createField(next)
       this.scene.add(this.field.points)
+      this.resetSpin(next)
     } else if (next.formation !== prev.formation) {
+      // Fold the accumulated turn into the particles so nothing snaps when the object's rotation
+      // resets; the new formation then starts upright and the old shape morphs into it from there.
+      this.bakeRotation()
       this.field.sim.setTargets(formations[next.formation](next.particleCount))
+      this.resetSpin(next)
     }
   }
 
@@ -132,6 +144,28 @@ export class ParticleScene {
     return { sim, geometry, positions, points: new Points(geometry, this.material) }
   }
 
+  private resetSpin(settings: ParticleSettings): void {
+    const { axis } = FORMATION_SPIN[settings.formation]
+    this.spinAxis.set(axis[0], axis[1], axis[2]).normalize()
+    this.field.points.quaternion.identity()
+  }
+
+  private bakeRotation(): void {
+    const rotation = this.field.points.quaternion
+    const { positions, velocities } = this.field.sim
+    const v = new Vector3()
+    for (let i = 0; i < positions.length; i += 3) {
+      v.set(positions[i], positions[i + 1], positions[i + 2]).applyQuaternion(rotation)
+      positions[i] = v.x
+      positions[i + 1] = v.y
+      positions[i + 2] = v.z
+      v.set(velocities[i], velocities[i + 1], velocities[i + 2]).applyQuaternion(rotation)
+      velocities[i] = v.x
+      velocities[i + 1] = v.y
+      velocities[i + 2] = v.z
+    }
+  }
+
   private readonly tick = (now: number): void => {
     const elapsed = (now - this.lastTime) / 1000
     this.lastTime = now
@@ -139,7 +173,8 @@ export class ParticleScene {
     const dt = Math.min(elapsed, MAX_DT)
     this.field.sim.step(dt, { speed: this.settings.baseSpeed, wander: 1 })
     this.field.positions.needsUpdate = true
-    this.controls.autoRotateSpeed = 0.5 * this.settings.baseSpeed
+    const { rate } = FORMATION_SPIN[this.settings.formation]
+    if (rate > 0) this.field.points.rotateOnAxis(this.spinAxis, rate * this.settings.baseSpeed * dt)
     this.controls.update(dt)
     this.renderer.render(this.scene, this.camera)
     this.frame = requestAnimationFrame(this.tick)
@@ -154,7 +189,6 @@ export class ParticleScene {
     this.camera.updateProjectionMatrix()
   }
 }
-
 
 /** A radial falloff sprite so points render as soft glows rather than hard squares. */
 function softDot(): CanvasTexture {

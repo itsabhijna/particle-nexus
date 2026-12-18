@@ -3,14 +3,25 @@ import type { FormationId } from './types'
 
 /**
  * A formation maps a particle count to packed xyz targets in stage units.
- * The camera sits about 7.5 units back, so shapes should stay within roughly ±3.
+ * The camera sits about 8.5 units back, so shapes should stay within roughly ±3.
  */
 export type Formation = (count: number) => Float32Array
+
+/** How a formation turns on the stage: a unit axis in formation space and a rate in radians per second. */
+export interface FormationSpin {
+  axis: readonly [number, number, number]
+  rate: number
+}
 
 const TAU = Math.PI * 2
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5))
 // One shared seed: re-selecting a shape lands every particle where it was, and tests see stable output.
 const SEED = 0x9e3779b9
+
+// Flat shapes are tilted toward the slightly elevated camera; the same angles define their spin axes below.
+const SATURN_TILT = 0.45
+const GALAXY_TILT = 1.0
+const SUNFLOWER_TILT = -0.25
 
 type Placer = (index: number, rand: Rand) => readonly [number, number, number]
 
@@ -26,12 +37,18 @@ function build(count: number, place: Placer): Float32Array {
   return out
 }
 
-/** Rotates about the x axis; used to tilt flat shapes toward the slightly elevated camera. */
+/** Rotates about the x axis. */
 function tiltX(x: number, y: number, z: number, angle: number): [number, number, number] {
   const c = Math.cos(angle)
   const s = Math.sin(angle)
   return [x, y * c - z * s, y * s + z * c]
 }
+
+/** Normal of a disc built in the xz plane and tilted about x by `angle`. */
+const tiltedUp = (angle: number) => [0, Math.cos(angle), Math.sin(angle)] as const
+
+/** Normal of a disc built in the xy plane (facing the camera) and tilted about x by `angle`. */
+const tiltedForward = (angle: number) => [0, -Math.sin(angle), Math.cos(angle)] as const
 
 const saturn: Formation = (count) =>
   build(count, (i, rand) => {
@@ -43,7 +60,7 @@ const saturn: Formation = (count) =>
     }
     const r = 1.7 + 1.1 * Math.sqrt(rand())
     const a = rand() * TAU
-    return tiltX(r * Math.cos(a), gaussian(rand) * 0.015, r * Math.sin(a), 0.45)
+    return tiltX(r * Math.cos(a), gaussian(rand) * 0.015, r * Math.sin(a), SATURN_TILT)
   })
 
 const galaxy: Formation = (count) =>
@@ -55,7 +72,7 @@ const galaxy: Formation = (count) =>
     const spread = 0.35 * (1 - 0.6 * t)
     const angle = (arm / 3) * TAU + t * 4.2 + gaussian(rand) * spread
     const thickness = gaussian(rand) * (0.05 + 0.12 * (1 - t))
-    return tiltX(r * Math.cos(angle), thickness, r * Math.sin(angle), 1.0)
+    return tiltX(r * Math.cos(angle), thickness, r * Math.sin(angle), GALAXY_TILT)
   })
 
 const helix: Formation = (count) =>
@@ -110,7 +127,7 @@ const sunflower: Formation = (count) =>
     const r = 2.7 * Math.sqrt((i + 0.5) / count)
     const a = i * GOLDEN_ANGLE
     const bowl = -0.5 * (r / 2.7) ** 2
-    return tiltX(r * Math.cos(a), r * Math.sin(a) + gaussian(rand) * 0.01, bowl, -0.25)
+    return tiltX(r * Math.cos(a), r * Math.sin(a) + gaussian(rand) * 0.01, bowl, SUNFLOWER_TILT)
   })
 
 const swarm: Formation = (count) =>
@@ -124,4 +141,15 @@ export const formations: Record<FormationId, Formation> = {
   heart,
   sunflower,
   swarm,
+}
+
+/** Each shape turns about its own natural axis, slowly enough to read as motion rather than spin. */
+export const FORMATION_SPIN: Record<FormationId, FormationSpin> = {
+  saturn: { axis: tiltedUp(SATURN_TILT), rate: 0.12 },
+  galaxy: { axis: tiltedUp(GALAXY_TILT), rate: 0.08 },
+  helix: { axis: [0, 1, 0], rate: 0.3 },
+  tunnel: { axis: [0, 0, 1], rate: 0.2 },
+  heart: { axis: [0, 1, 0], rate: 0 },
+  sunflower: { axis: tiltedForward(SUNFLOWER_TILT), rate: 0.06 },
+  swarm: { axis: [0, 1, 0], rate: 0.05 },
 }
