@@ -281,7 +281,7 @@ Gates ease in and out over about 120 ms so activation does not pop. The sim know
 
 ### Formations
 
-`src/sim/formations/` with one file per formation: the seven existing ones moved unchanged, plus `face.ts`. The face silhouette is the one dynamic formation. The original budgeting code was never made available, so it is re-derived: MediaPipe's contour connection lists (lips, both eyes, both brows, the oval, both irises) are chained into ordered paths; each path gets a particle budget proportional to its segment count times a weight (oval and lips 1, eyes 0.8, brows 0.6, irises 0.3); within a path, particles are spread evenly by arc length and each gets a slot (segment start index, end index, fraction). On the GPU the 478 live landmarks go up as one uniform array each face frame and the shader interpolates each particle's slot; on the CPU the same slots are interpolated in JavaScript. Landmarks reach the sim through `setFaceLandmarks`, the one input beside `GestureState`: the contract says nothing else rides in `GestureState`, and 478 points do not belong there. The connection lists travel from the worker in its `ready` message so the main thread never imports the MediaPipe bundle, and the face landmarker runs only while the face formation is selected.
+`src/sim/formations/` with one file per formation: the seven existing ones moved unchanged, plus `face.ts`. The face silhouette is the one dynamic formation. The original budgeting code was never made available, so it is re-derived: MediaPipe's contour connection lists (lips, both eyes, both brows, the oval, both irises) are chained into ordered paths; each path gets a particle budget proportional to its segment count times a weight (oval and lips 1, eyes 0.8, brows 0.6, irises 0.3); within a path, particles are spread evenly by arc length and each gets a slot (segment start index, end index, fraction). On the GPU the 478 live landmarks go up as one uniform array each face frame and the shader interpolates each particle's slot; on the CPU the same slots are interpolated in JavaScript. Landmarks reach the sim through `setFaceLandmarks`, the one input beside `GestureState`: the contract says nothing else rides in `GestureState`, and 478 points do not belong there. The connection lists are a generated table (`faceContours.ts`, from `@mediapipe/tasks-vision` 1.0.1) so the main thread never imports the MediaPipe bundle and the budgeting is testable without it; the face landmarker runs only while the face formation is selected.
 
 ### UI
 
@@ -301,13 +301,13 @@ Count slider with the stage's range and default; a face tile; the REDUCED MODE b
 | `src/ui/devHooks.ts` | the development-only playback hook. |
 | `tests/sim/*.test.ts` | formations, face budgeting, gesture uniforms, CPU forces. |
 
-Modified: `src/tracking/protocol.ts` and the worker (face paths in `ready`), `src/ui/App.tsx`, `ParticleCanvas.tsx`, `ControlPanel.tsx`, `FormationGlyph.tsx`, `formations.ts`, `styles.css`, `README.md`.
+Modified: `src/ui/App.tsx`, `ParticleCanvas.tsx`, `ControlPanel.tsx`, `FormationGlyph.tsx`, `formations.ts`, `styles.css`, `README.md`. The tracker is untouched.
 
 Removed: `src/sim/formations.ts` (split) and `src/sim/ParticleScene.ts` (renamed).
 
 ### Verification here
 
-Headless Chromium provides a WebGPU adapter through SwiftShader, so the compute and render path can be exercised end to end at small counts, with gestures played in through the hook, and the fallback can be exercised by launching with WebGPU off. Frame rates at 500k need your Mac; SwiftShader numbers mean nothing.
+Planned: headless Chromium's SwiftShader WebGPU adapter would run the compute and render path end to end at small counts. Found: that build destroys the WebGPU device the moment any canvas is configured for presentation, so the app's GPU stage renders black here through no fault of its own (a bare raw-WebGPU page reproduces it; compute-only WebGPU works). The GPU stage was therefore checked from a diagnostic page that hands Three a non-presenting context and drives the stage frame by frame, reading positions and the rendered texture back; details in the log. The fallback was exercised by launching with WebGPU off. Frame rates at 500k need your Mac; SwiftShader numbers mean nothing.
 
 ### Not in this phase
 
@@ -417,3 +417,42 @@ Manual checklist for you:
 
 Next: Phase 3, the GPU particle simulation driven by `GestureState`.
 
+### Phase 3 — 2026-12-18
+
+Changed:
+
+- `src/sim/stage.ts` and `StageBase.ts`: one `ParticleStage` interface and `createStage`, which takes the GPU stage when `navigator.gpu.requestAdapter()` answers and the fallback otherwise. The base owns what both share: canvas, camera and orbit controls, the stage viewport, settings, the per-frame `GestureState` to `SimInputs` step, the formation spin as a rotation of the targets, the dt clamp and the render-FPS average.
+- `src/sim/ParticleSim.ts`, the GPU stage: positions, velocities, targets, seeds (brightness, drift phase) and face slots in storage buffers; one TSL compute dispatch per frame with the five gated fields, the breathing drift and the closed-form spring, written term for term against `forces.ts` and `spring.ts`; one instanced `Sprite` draw, soft radial sprite, additive, no depth write. 10k to 1M in steps of 10k, default 500k. Uniforms come from one `SimInputs` per frame; the 478 face landmarks go up as one uniform array while the face formation is live.
+- `src/sim/CpuParticleSim.ts`, the fallback: WebGL points with the same soft sprite, 1k to 20k, default 10k, the same fields through `accelerationAt`, the same spring step, face slots interpolated in JavaScript, REDUCED MODE badge in the panel.
+- `src/sim/spring.ts`, `forces.ts`, `gestureUniforms.ts`: the constants and the two pure steps both stages share. `gestureUniforms.ts` is the only place that knows what a hand is; the sims read `SimInputs`.
+- `src/sim/formations/`: one file per formation, the seven old ones unchanged, plus `face.ts` (contour chaining, largest-remainder budgets, slots, landmark-to-stage mapping, a schematic placeholder face while no landmarks arrive) over the generated `faceContours.ts`.
+- UI: the count slider follows the stage's range and default, a face tile, the face landmarker switches on with the face formation (`F` still forces it), `GestureState` and face landmarks flow into the stage, and `window.particleNexus` (development only) exposes `stage`, `setGestureState` and `pulse(power, seconds, hands)` for the demo script and headless checks.
+- Tests: 20 new, 85 in total. Formations: count, finiteness and bounds for all eight. Face: chaining of connection lists into paths, budgets summing to the count with weights respected, slots within range and evenly spread, interpolation and the stage mapping. Gesture uniforms: gate easing in and out, hand to stage mapping, midpoint, drift from hand velocity, push front travelling and ending. Forces: each field's direction and gating against `accelerationAt`.
+
+Verified here, headless Chromium 141 with SwiftShader:
+
+- Fallback, launched with WebGPU off: badge shown, default 10k, 60 fps, particles visible, each of the five gesture pulses from the hook moves the field with no console problems, the face formation shows its placeholder.
+- GPU stage: the headless build destroys the WebGPU device as soon as a canvas is configured for presentation, so the app's GPU path renders black here (a raw-WebGPU page reproduces it, canvas or offscreen, under every flag set tried; compute-only WebGPU survives). A diagnostic page outside the repo hands Three a context that draws into a texture and never presents, then drives the stage one frame at a time, waiting for the queue each frame. At 20k particles: the galaxy's mean position matches the CPU formation mean spun by the stage rotation within 0.02 units; attract moves the field toward the hand and release brings it back; push sweeps it toward the camera; the placeholder face matches its CPU mean; a live face with every landmark at one point collapses onto the mapped stage point; rebuilds to 40k and 10k render, converge to their formations and raise no WebGPU error; dispose is clean. All 20k positions finite throughout.
+- Found and fixed by that check: `Sprite` shares one static geometry between all sprites, and disposing it on a count change broke every later draw ("buffer used in submit while destroyed"). Each field now owns a unit quad that also carries its five storage buffers, so a rebuild frees the old buffers through the renderer; before, every count change at 500k leaked about 40 MB of GPU memory.
+- Lint, typecheck, 85 tests and the production build pass. Bundle: the GPU stage, the fallback and the stage base load as separate chunks, only one of the first two per session.
+
+Not done:
+
+- 60 fps at 500k is not measured. The frame is one dispatch over the count and one instanced draw; the risk is fill rate with additive sprites at 500k, and the first lever if it falls short is `SPRITE_SIZE` in `ParticleSim.ts`, the second the default count.
+- The GPU stage's look (sprite softness, additive colour) was never seen, only its numbers; the fallback's look was, in screenshots.
+- Field constants were set by reasoning and the CPU tests, not by hand in front of a camera.
+- In development React StrictMode mounts the canvas twice, so a first GPU stage is created and disposed before the one you see; a one-off cost at load, absent from production builds.
+
+Manual checklist for you, Chrome on the Mac:
+
+1. Load the app. No REDUCED MODE badge, count 500k, render FPS about 60 while you orbit. Each formation forms and spins.
+2. Start tracking. One open hand still: particles gather toward where your hand is on screen and follow it; release and they return.
+3. Two palms facing each other: the field pulls toward the point between your hands and swirls; closing the hands tightens it.
+4. Push forward: a wave sweeps toward you through the field, particles jump toward the camera and spring back.
+5. Sweep both hands sideways: the whole field drifts the way you moved.
+6. Draw a circle: a vortex around your hand.
+7. Face formation with the camera running: your silhouette, lips, eyes, brows and irises; the schematic face while you are out of frame.
+8. Drag the count slider end to end a few times: no stutter growth, Chrome's GPU memory stable, the formation reforms each time.
+9. Firefox, or Chrome started with `--disable-features=WebGPU`: the badge, 10k default, slider 1k to 20k, gestures still work.
+
+Next: Phase 4, Web Audio driven by `GestureState`, when you say so.
