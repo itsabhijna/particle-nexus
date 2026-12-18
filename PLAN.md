@@ -252,7 +252,68 @@ One file per gesture under `tests/fixtures/gestures/`, synthetic and marked so, 
 
 Whether the thresholds fit real hands. The overlay shows all five scores live and the candidate and release counters, and `G` captures the window the moment a pose is held, so tuning is a matter of recording and adjusting one constant at a time.
 
-## 7. Standing out (input for Phase 6)
+## 7. Phase 3 — GPU particle simulation
+
+Started 2026-12-18 on your go-ahead, relayed from your other session.
+
+### Shape of the change
+
+Two stages behind one interface, chosen once when the app starts:
+
+- **GPU stage** when `navigator.gpu` yields an adapter: `WebGPURenderer` with TSL. Positions, velocities, targets, per-particle seeds and face slots live in storage buffers. One compute dispatch per frame integrates every particle on the GPU; rendering is a single instanced `Sprite` draw with a soft radial falloff in the fragment, additive, no depth write. Particle count 10k to 1M, default 500k.
+- **Fallback stage** otherwise: `WebGLRenderer` with the Phase 0 CPU integrator, capped at 20k, a visible REDUCED MODE badge in the panel. Same formations, same force fields written once more in JavaScript against the same constants.
+
+### Physics
+
+Per particle, per frame: a velocity kick from the gated force fields and the breathing drift, then the Phase 0 closed-form damped-spring step toward the target, with the four spring coefficients computed once per frame from dt and uploaded. Frame rate still cannot change where a particle lands. dt comes from the render clock and is clamped at 50 ms. Everything is in stage units: the visible frustum at z = 0 spans about ±4 vertically, and `x` and `y` of a hand map onto it from the mirrored screen position.
+
+### Force fields, each gated by a uniform in 0..1
+
+| Gesture | Field |
+|---|---|
+| attract | pull toward the hand, strongest within a stage unit of it, fading out by four |
+| qiBall | pull toward the midpoint between the hands plus a slow swirl about it; stronger as the hands close |
+| push | a plane that starts behind the field when push activates and sweeps toward the camera at 12 units/s; particles near it are kicked toward the camera and outward, then spring back |
+| clouds | a uniform drift acceleration in the hands' mean direction of motion |
+| spiral | a vortex about the hand's axis: tangential acceleration with a mild inward pull, fading by five units |
+
+Gates ease in and out over about 120 ms so activation does not pop. The sim knows nothing about hands: `gestureUniforms.ts` turns a `GestureState` plus the viewport into the uniform set in one pure, tested step, and that is the single upload per frame.
+
+### Formations
+
+`src/sim/formations/` with one file per formation: the seven existing ones moved unchanged, plus `face.ts`. The face silhouette is the one dynamic formation. The original budgeting code was never made available, so it is re-derived: MediaPipe's contour connection lists (lips, both eyes, both brows, the oval, both irises) are chained into ordered paths; each path gets a particle budget proportional to its segment count times a weight (oval and lips 1, eyes 0.8, brows 0.6, irises 0.3); within a path, particles are spread evenly by arc length and each gets a slot (segment start index, end index, fraction). On the GPU the 478 live landmarks go up as one uniform array each face frame and the shader interpolates each particle's slot; on the CPU the same slots are interpolated in JavaScript. Landmarks reach the sim through `setFaceLandmarks`, the one input beside `GestureState`: the contract says nothing else rides in `GestureState`, and 478 points do not belong there. The connection lists travel from the worker in its `ready` message so the main thread never imports the MediaPipe bundle, and the face landmarker runs only while the face formation is selected.
+
+### UI
+
+Count slider with the stage's range and default; a face tile; the REDUCED MODE badge; the gesture layer already produces a `GestureState` per tracker frame, which now reaches the stage. A development-only hook on `window` plays a recorded gesture window or a single `GestureState` into the stage; it is stripped from production builds and is the entry point the Phase 6 demo script will use.
+
+### Files
+
+| File | Job |
+|---|---|
+| `src/sim/stage.ts` | `ParticleStage` interface (mode, count range, render FPS, settings, gesture state, face landmarks, start, dispose) and `createStage`, which picks the backend. |
+| `src/sim/ParticleSim.ts` | the GPU stage: renderer, buffers, compute node, instanced sprites. |
+| `src/sim/CpuParticleSim.ts` | the fallback stage, grown from `ParticleScene.ts`, with the force fields in JavaScript. |
+| `src/sim/spring.ts` | the closed-form spring coefficients, shared by both stages. |
+| `src/sim/forces.ts` | field constants shared by both stages and the CPU `accelerationAt`. |
+| `src/sim/gestureUniforms.ts` | `SimInputs` and `stepSimInputs(previous, state, viewport, dt)`: gates, hand positions on the stage, drift, push front. |
+| `src/sim/formations/*.ts`, `index.ts`, `face.ts` | one formation per file; registry and spin table; face paths, budgets, slots and target interpolation. |
+| `src/ui/devHooks.ts` | the development-only playback hook. |
+| `tests/sim/*.test.ts` | formations, face budgeting, gesture uniforms, CPU forces. |
+
+Modified: `src/tracking/protocol.ts` and the worker (face paths in `ready`), `src/ui/App.tsx`, `ParticleCanvas.tsx`, `ControlPanel.tsx`, `FormationGlyph.tsx`, `formations.ts`, `styles.css`, `README.md`.
+
+Removed: `src/sim/formations.ts` (split) and `src/sim/ParticleScene.ts` (renamed).
+
+### Verification here
+
+Headless Chromium provides a WebGPU adapter through SwiftShader, so the compute and render path can be exercised end to end at small counts, with gestures played in through the hook, and the fallback can be exercised by launching with WebGPU off. Frame rates at 500k need your Mac; SwiftShader numbers mean nothing.
+
+### Not in this phase
+
+Audio, profiles, a start screen. Orbit controls stay.
+
+## 8. Standing out (input for Phase 6)
 
 What gets a project like this noticed, in the order it matters:
 
@@ -269,7 +330,7 @@ What gets a project like this noticed, in the order it matters:
 
 Timing: items 4 to 8 are Phase 6 as planned. Items 1 to 3 need Phase 3 (the GIF needs the GPU field) and Phase 5 (profiles). Item 7 needs nothing.
 
-## 8. Phase log
+## 9. Phase log
 
 ### Phase 0 — 2026-09-12
 
