@@ -1,0 +1,316 @@
+import {
+  AdditiveBlending,
+  BufferGeometry,
+  Color,
+  Float32BufferAttribute,
+  Matrix3,
+  Sprite,
+  SpriteNodeMaterial,
+  Vector3,
+  Vector4,
+  WebGPURenderer,
+  type ComputeNode,
+  type Node,
+  type StorageBufferNode,
+} from 'three/webgpu'
+import {
+  cos,
+  exp,
+  float,
+  Fn,
+  instancedArray,
+  instanceIndex,
+  length,
+  max,
+  mix,
+  sin,
+  smoothstep,
+  uniform,
+  uniformArray,
+  uv,
+  vec3,
+} from 'three/tsl'
+import { formations } from './formations'
+import { assignFaceSlots, FACE_LANDMARK_COUNT, faceLandmarkToStage } from './formations/face'
+import {
+  ATTRACT_RANGE,
+  ATTRACT_STRENGTH,
+  CLOUDS_GAIN,
+  NEAR,
+  PUSH_STRENGTH,
+  PUSH_THICKNESS,
+  QI_RANGE,
+  QI_STRENGTH,
+  QI_SWIRL,
+  SPIRAL_PULL,
+  SPIRAL_RANGE,
+  SPIRAL_STRENGTH,
+  type Vec3,
+} from './forces'
+import { brightness, DRIFT_ACCEL, phases, scatter, springCoefficients } from './spring'
+import { clampCount, GPU_COUNTS, type CountRange, type StageMode } from './stage'
+import { StageBase } from './StageBase'
+import type { ParticleSettings } from './types'
+
+const BACKGROUND = '#05060b'
+const SPRITE_SIZE = 0.075
+const FACE_MIX_TAU = 0.25
+/** Far enough behind the field that the push term is exactly zero while no wave travels. */
+const IDLE_FRONT = -1000
+
+type StorageVec3 = StorageBufferNode<'vec3'>
+type StorageVec4 = StorageBufferNode<'vec4'>
+
+interface Field {
+  count: number
+  positions: StorageVec3
+  velocities: StorageVec3
+  targets: StorageVec3
+  seeds: StorageVec4
+  slots: StorageVec3
+  update: ComputeNode
+  material: SpriteNodeMaterial
+  sprite: Sprite
+}
+
+/**
+ * The GPU stage. Every particle lives in storage buffers and is advanced by one TSL compute dispatch
+ * per frame: force-field kicks, the breathing drift, then the closed-form spring toward its
+ * (spun, possibly face-blended) target. Rendering is one instanced sprite draw.
+ */
+export class GpuParticleSim extends StageBase {
+  readonly mode: StageMode = 'gpu'
+  readonly counts: CountRange = GPU_COUNTS
+  private readonly gpu: WebGPURenderer
+  private field: Field | null = null
+  private faceMix = 0
+  private readonly scratch: Vec3 = { x: 0, y: 0, z: 0 }
+
+  // One uniform set, written once per frame from SimInputs and the settings.
+  private readonly u = {
+    dt: uniform(0),
+    time: uniform(0),
+    spring: uniform(new Vector4()),
+    wander: uniform(DRIFT_ACCEL),
+    rotation: uniform(new Matrix3()),
+    faceMix: uniform(0),
+    color: uniform(new Color('#7cc7ff')),
+    gateAttract: uniform(0),
+    gateQi: uniform(0),
+    gateSpiral: uniform(0),
+    gateClouds: uniform(0),
+    gatePush: uniform(0),
+    attractHand: uniform(new Vector3()),
+    spiralHand: uniform(new Vector3()),
+    midpoint: uniform(new Vector3()),
+    drift: uniform(new Vector3()),
+    pushFront: uniform(IDLE_FRONT),
+  }
+  // The uniform array keeps this very array; writing into it is how landmarks reach the shader.
+  private readonly faceLandmarkValues = Array.from({ length: FACE_LANDMARK_COUNT }, () => new Vector3())
+  private readonly faceLandmarkUniform = uniformArray(this.faceLandmarkValues, 'vec3')
+
+  private constructor(host: HTMLElement, settings: ParticleSettings) {
+    super(host, { ...settings, particleCount: clampCount(settings.particleCount, GPU_COUNTS) })
+    this.gpu = new WebGPURenderer({ canvas: this.canvas, antialias: false })
+    this.gpu.setClearColor(new Color(BACKGROUND))
+  }
+
+  /** WebGPU initialises asynchronously; a stage is only handed out once it has. */
+  static async create(host: HTMLElement, settings: ParticleSettings): Promise<GpuParticleSim> {
+    const stage = new GpuParticleSim(host, settings)
+    await stage.gpu.init()
+    stage.attachRenderer(stage.gpu)
+    stage.u.color.value.set(stage.settings.baseColor)
+    stage.field = stage.createField(stage.settings)
+    stage.scene.add(stage.field.sprite)
+    return stage
+  }
+
+  protected rebuild(settings: ParticleSettings): void {
+    if (this.field) {
+      this.scene.remove(this.field.sprite)
+      this.disposeField(this.field)
+    }
+    this.field = this.createField({ ...settings, particleCount: clampCount(settings.particleCount, GPU_COUNTS) })
+    this.scene.add(this.field.sprite)
+  }
+
+  protected applyFormation(settings: ParticleSettings): void {
+    if (!this.field) return
+    // Three pads vec3 storage data to vec4 on upload and, on every update, re-pads from the first
+    // count × 3 floats of the array, so the packed formation is written there unchanged.
+    const attribute = this.field.targets.value
+    attribute.array.set(formations[settings.formation](this.field.count))
+    attribute.needsUpdate = true
+  }
+
+  protected applyColor(hex: string): void {
+    this.u.color.value.set(hex)
+  }
+
+  protected update(dt: number): void {
+    const field = this.field
+    if (!field) return
+    const u = this.u
+    const simDt = dt * this.settings.baseSpeed
+    const { pp, pv, vp, vv } = springCoefficients(simDt)
+    u.dt.value = simDt
+    u.time.value += simDt
+    u.spring.value.set(pp, pv, vp, vv)
+    u.rotation.value.copy(this.rotation)
+
+    const inputs = this.inputs
+    u.gateAttract.value = inputs.gates.attract
+    u.gateQi.value = inputs.gates.qiBall
+    u.gateSpiral.value = inputs.gates.spiral
+    u.gateClouds.value = inputs.gates.clouds
+    u.gatePush.value = inputs.gates.push
+    u.attractHand.value.set(inputs.attractHand.x, inputs.attractHand.y, inputs.attractHand.z)
+    u.spiralHand.value.set(inputs.spiralHand.x, inputs.spiralHand.y, inputs.spiralHand.z)
+    u.midpoint.value.set(inputs.midpoint.x, inputs.midpoint.y, inputs.midpoint.z)
+    u.drift.value.set(inputs.drift.x, inputs.drift.y, inputs.drift.z)
+    u.pushFront.value = inputs.pushFront ?? IDLE_FRONT
+
+    const liveFace = this.settings.formation === 'face' && this.faceLandmarks !== null
+    this.faceMix += ((liveFace ? 1 : 0) - this.faceMix) * (1 - Math.exp(-dt / FACE_MIX_TAU))
+    u.faceMix.value = this.faceMix
+    if (liveFace && this.faceLandmarks) {
+      const viewport = this.viewport
+      for (let i = 0; i < FACE_LANDMARK_COUNT; i++) {
+        const point = faceLandmarkToStage(this.faceLandmarks[i], viewport, this.scratch)
+        this.faceLandmarkValues[i].set(point.x, point.y, point.z)
+      }
+    }
+
+    this.gpu.compute(field.update)
+    this.gpu.render(this.scene, this.camera)
+  }
+
+  protected disposeParticles(): void {
+    if (this.field) this.disposeField(this.field)
+    this.field = null
+  }
+
+  private disposeField(field: Field): void {
+    field.material.dispose()
+    field.update.dispose()
+    // The field's own quad carries its storage buffers, so this frees them too.
+    field.sprite.geometry.dispose()
+  }
+
+  private createField(settings: ParticleSettings): Field {
+    const count = settings.particleCount
+    const u = this.u
+    const positions = instancedArray(scatter(count), 'vec3')
+    const velocities = instancedArray(count, 'vec3')
+    const targets = instancedArray(formations[settings.formation](count), 'vec3')
+    const seeds = instancedArray(seedBuffer(count), 'vec4')
+    const slots = instancedArray(assignFaceSlots(count), 'vec3')
+    const faceLandmarks = this.faceLandmarkUniform
+
+    // 1 up close, 0 beyond `range`; the same expression as forces.ts.
+    const falloff = (distance: Node<'float'>, range: number) => float(1).sub(smoothstep(0.5, range, distance))
+
+    const update = Fn(() => {
+      const p = positions.element(instanceIndex)
+      const v = velocities.element(instanceIndex)
+      const seed = seeds.element(instanceIndex)
+      const slot = slots.element(instanceIndex)
+
+      // The target: the formation's own point, or the live face through this particle's slot, spun.
+      // The typings do not know a uniform-array element is a node; the shader does.
+      const landmark = (index: Node) => faceLandmarks.element(index) as unknown as Node<'vec3'>
+      const faceTarget = mix(landmark(slot.x.toInt()), landmark(slot.y.toInt()), slot.z)
+      const target = u.rotation.mul(mix(vec3(targets.element(instanceIndex)), faceTarget, u.faceMix))
+
+      // Breathing drift, a small velocity nudge the spring damps out again.
+      const phase = seed.y
+      const kick = u.wander.mul(u.dt)
+      const drift = vec3(
+        sin(u.time.mul(1.3).add(phase)),
+        sin(u.time.mul(1.7).add(phase.mul(2.1))),
+        cos(u.time.mul(1.1).add(phase.mul(0.7))),
+      ).mul(kick)
+
+      // Force fields, mirroring forces.ts step for step.
+      const acc = vec3(0).toVar()
+
+      const toAttract = u.attractHand.sub(p)
+      const attractDist = max(length(toAttract), NEAR)
+      acc.addAssign(toAttract.mul(u.gateAttract.mul(ATTRACT_STRENGTH).mul(falloff(attractDist, ATTRACT_RANGE)).div(attractDist)))
+
+      const toMid = u.midpoint.sub(p)
+      const midDist = max(length(toMid), NEAR)
+      const pull = u.gateQi.mul(QI_STRENGTH).div(midDist)
+      const midRxy = max(length(toMid.xy), NEAR)
+      const swirl = u.gateQi.mul(QI_SWIRL).mul(falloff(midDist, QI_RANGE)).div(midRxy)
+      acc.addAssign(vec3(toMid.x.mul(pull).add(toMid.y.mul(swirl)), toMid.y.mul(pull).sub(toMid.x.mul(swirl)), toMid.z.mul(pull)))
+
+      const r = p.sub(u.spiralHand)
+      const rxy = max(length(r.xy), NEAR)
+      const spiralFall = falloff(rxy, SPIRAL_RANGE).mul(u.gateSpiral).div(rxy)
+      acc.addAssign(
+        vec3(
+          r.y.negate().mul(SPIRAL_STRENGTH).sub(r.x.mul(SPIRAL_PULL)).mul(spiralFall),
+          r.x.mul(SPIRAL_STRENGTH).sub(r.y.mul(SPIRAL_PULL)).mul(spiralFall),
+          0,
+        ),
+      )
+
+      acc.addAssign(u.drift.mul(u.gateClouds.mul(CLOUDS_GAIN)))
+
+      const dz = p.z.sub(u.pushFront).div(PUSH_THICKNESS)
+      const near = exp(dz.mul(dz).negate()).mul(u.gatePush.mul(PUSH_STRENGTH))
+      acc.addAssign(vec3(p.x.mul(0.3).mul(near), p.y.mul(0.3).mul(near), near))
+
+      // Kick, then the exact spring step; u.spring holds pp, pv, vp, vv.
+      const kicked = v.add(acc.mul(u.dt)).add(drift)
+      const d = p.sub(target)
+      positions.element(instanceIndex).assign(target.add(d.mul(u.spring.x)).add(kicked.mul(u.spring.y)))
+      velocities.element(instanceIndex).assign(d.mul(u.spring.z).add(kicked.mul(u.spring.w)))
+    })().compute(count)
+
+    const material = new SpriteNodeMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending })
+    material.positionNode = positions.toAttribute()
+    material.scaleNode = float(SPRITE_SIZE)
+    material.colorNode = u.color.mul(seeds.toAttribute().x)
+    const radial = length(uv().sub(0.5))
+    material.opacityNode = float(1).sub(smoothstep(0.0, 0.5, radial)).mul(0.9)
+
+    // Sprites share one static geometry, so give the field its own quad and park the storage
+    // buffers on it: disposing a geometry is how the renderer frees the buffers it carries.
+    const sprite = new Sprite(material)
+    sprite.geometry = quadGeometry()
+    sprite.geometry.setAttribute('particlePosition', positions.value)
+    sprite.geometry.setAttribute('particleVelocity', velocities.value)
+    sprite.geometry.setAttribute('particleTarget', targets.value)
+    sprite.geometry.setAttribute('particleSeed', seeds.value)
+    sprite.geometry.setAttribute('particleSlot', slots.value)
+    sprite.count = count
+    sprite.frustumCulled = false
+
+    return { count, positions, velocities, targets, seeds, slots, update, material, sprite }
+  }
+}
+
+/** The unit quad a Sprite expects, built here so each field owns one. */
+function quadGeometry(): BufferGeometry {
+  const geometry = new BufferGeometry()
+  geometry.setAttribute('position', new Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3))
+  geometry.setAttribute('uv', new Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2))
+  geometry.setIndex([0, 1, 2, 0, 2, 3])
+  return geometry
+}
+
+/** Per particle: brightness and drift phase, with room for two more values. */
+function seedBuffer(count: number): Float32Array {
+  const levels = brightness(count)
+  const phase = phases(count)
+  const out = new Float32Array(count * 4)
+  for (let i = 0; i < count; i++) {
+    out[i * 4] = levels[i]
+    out[i * 4 + 1] = phase[i]
+  }
+  return out
+}

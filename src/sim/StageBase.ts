@@ -1,0 +1,165 @@
+import { Matrix3, Matrix4, PerspectiveCamera, Scene, Vector3, type Camera, type Object3D } from 'three'
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import type { GestureState } from '../gestures/types'
+import type { Landmark } from '../tracking/types'
+import { FORMATION_SPIN } from './formations'
+import { INITIAL_INPUTS, stepSimInputs, type SimInputs, type Viewport } from './gestureUniforms'
+import { MAX_DT } from './spring'
+import type { CountRange, ParticleStage, StageMode } from './stage'
+import type { ParticleSettings } from './types'
+
+const FPS_SMOOTHING = 0.1
+
+/** The little both renderers need to agree on. */
+export interface StageRenderer {
+  setSize(width: number, height: number, updateStyle: boolean): void
+  setPixelRatio(ratio: number): void
+  render(scene: Object3D, camera: Camera): unknown
+  dispose(): void
+}
+
+/**
+ * Everything a stage does that does not depend on where the particles live: the camera, the
+ * controls, resizing, timing, the formation spin and turning gesture states into inputs.
+ */
+export abstract class StageBase implements ParticleStage {
+  abstract readonly mode: StageMode
+  abstract readonly counts: CountRange
+  renderFps = 0
+
+  protected readonly host: HTMLElement
+  protected readonly canvas: HTMLCanvasElement
+  protected readonly scene = new Scene()
+  protected readonly camera = new PerspectiveCamera(50, 1, 0.1, 100)
+  protected readonly controls: OrbitControls
+  protected settings: ParticleSettings
+  protected inputs: SimInputs = INITIAL_INPUTS
+  protected faceLandmarks: Landmark[] | null = null
+  /** The formation's spin as a rotation of its targets, so forces and particles stay in world space. */
+  protected readonly rotation = new Matrix3()
+  private renderer: StageRenderer | null = null
+  private observer: ResizeObserver | null = null
+  private gesture: GestureState | null = null
+  private spinAngle = 0
+  private readonly spinAxis = new Vector3(0, 1, 0)
+  private readonly spinMatrix = new Matrix4()
+  private frame = 0
+  private lastTime = 0
+
+  constructor(host: HTMLElement, settings: ParticleSettings) {
+    this.host = host
+    this.settings = settings
+    // A fresh canvas per instance: a WebGL context cannot be recreated on a reused element,
+    // which matters when React StrictMode mounts twice in development.
+    this.canvas = document.createElement('canvas')
+    host.appendChild(this.canvas)
+
+    // The camera holds still a little above the stage and each formation turns on its own axis.
+    this.camera.position.set(0, 1.8, 8.5)
+    this.controls = new OrbitControls(this.camera, this.canvas)
+    this.controls.enableDamping = true
+    this.controls.enablePan = false
+    this.controls.rotateSpeed = 0.6
+    this.controls.minDistance = 3
+    this.controls.maxDistance = 20
+    this.controls.minPolarAngle = Math.PI * 0.15
+    this.controls.maxPolarAngle = Math.PI * 0.6
+    this.resetSpin()
+  }
+
+  /** The visible stage at z = 0, in stage units, for the current aspect. */
+  get viewport(): Viewport {
+    const distance = this.camera.position.length()
+    const height = 2 * distance * Math.tan((this.camera.fov * Math.PI) / 360)
+    return { width: height * this.camera.aspect, height }
+  }
+
+  setSettings(next: ParticleSettings): void {
+    const prev = this.settings
+    this.settings = next
+    if (next.baseColor !== prev.baseColor) this.applyColor(next.baseColor)
+    if (next.particleCount !== prev.particleCount) {
+      this.rebuild(next)
+      this.resetSpin()
+    } else if (next.formation !== prev.formation) {
+      this.applyFormation(next)
+      this.resetSpin()
+    }
+  }
+
+  setGestureState(state: GestureState): void {
+    this.gesture = state
+  }
+
+  setFaceLandmarks(landmarks: Landmark[] | null): void {
+    this.faceLandmarks = landmarks
+  }
+
+  start(): void {
+    this.lastTime = performance.now()
+    this.frame = requestAnimationFrame(this.tick)
+  }
+
+  dispose(): void {
+    cancelAnimationFrame(this.frame)
+    this.observer?.disconnect()
+    this.controls.dispose()
+    this.disposeParticles()
+    this.renderer?.dispose()
+    this.canvas.remove()
+  }
+
+  /** Subclasses call this once their renderer exists. */
+  protected attachRenderer(renderer: StageRenderer): void {
+    this.renderer = renderer
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+    this.observer = new ResizeObserver(() => this.resize())
+    this.observer.observe(this.host)
+    this.resize()
+  }
+
+  /** Reallocate for a new particle count. */
+  protected abstract rebuild(settings: ParticleSettings): void
+  /** Point the existing particles at a new formation. */
+  protected abstract applyFormation(settings: ParticleSettings): void
+  protected abstract applyColor(hex: string): void
+  /** Advance the particles by dt seconds (already clamped) and draw them. */
+  protected abstract update(dt: number): void
+  protected abstract disposeParticles(): void
+
+  private resetSpin(): void {
+    const { axis } = FORMATION_SPIN[this.settings.formation]
+    this.spinAxis.set(axis[0], axis[1], axis[2]).normalize()
+    this.spinAngle = 0
+    this.rotation.identity()
+  }
+
+  private readonly tick = (now: number): void => {
+    const elapsed = (now - this.lastTime) / 1000
+    this.lastTime = now
+    if (elapsed > 0) this.renderFps += (1 / elapsed - this.renderFps) * FPS_SMOOTHING
+    const dt = Math.min(elapsed, MAX_DT)
+
+    // Inputs step every frame, not only when a gesture arrives, so gates ease and the push wave travels.
+    if (this.gesture) this.inputs = stepSimInputs(this.inputs, this.gesture, this.viewport, dt)
+
+    const { rate } = FORMATION_SPIN[this.settings.formation]
+    if (rate > 0) {
+      this.spinAngle += rate * this.settings.baseSpeed * dt
+      this.rotation.setFromMatrix4(this.spinMatrix.makeRotationAxis(this.spinAxis, this.spinAngle))
+    }
+
+    this.update(dt)
+    this.controls.update(dt)
+    this.frame = requestAnimationFrame(this.tick)
+  }
+
+  private resize(): void {
+    const width = this.host.clientWidth
+    const height = this.host.clientHeight
+    if (width === 0 || height === 0 || !this.renderer) return
+    this.renderer.setSize(width, height, false)
+    this.camera.aspect = width / height
+    this.camera.updateProjectionMatrix()
+  }
+}
