@@ -193,7 +193,24 @@ Headless Chromium with a fake camera exercises the whole chain: wasm load from `
 - **Face landmarker failures do not loop.** A creation error now reports once, leaves the face off, and the next `F` tries again.
 - **Harmless console noise.** MediaPipe prints its own glog lines (`W0923 … gl_context.cc`) and TensorFlow Lite prints `INFO: Created TensorFlow Lite XNNPACK delegate for CPU` through `console.error`. Neither is ours; `[tracker]` prefixes mark our warnings.
 
-## 6. Phase log
+## 6. Standing out (input for Phase 6)
+
+What gets a project like this noticed, in the order it matters:
+
+1. **A GIF above the fold.** Ten seconds, a real hand, particles reacting within a frame. The Phase 6 Playwright script renders a reproducible one from fixture playback; the real-hand version is a screen recording you make once. Nothing else on the page matters if this is missing.
+2. **A one-click live demo.** GitHub Pages with Vite's `base` set, models fetched at build time by the existing script, no sign-up, and the camera prompt explained on the start screen. Put the link in the repository description as well as the README.
+3. **One sentence people can repeat.** "One engine, five audiences": the same gesture pipeline tuned for a performer, a learner, a therapy session, a calm room and kids, by a JSON profile. The therapy profile is the story that makes it more than a demo; frame its metrics as session-to-session trends for one person, never as diagnosis.
+4. **A README that answers three questions in three paragraphs.** What it is, how the pipeline works (the one diagram from `CLAUDE.md`), how profiles work. Then the browser table and the run steps. Already planned.
+5. **Contribution paths that fit in an afternoon.** `CONTRIBUTING.md` shows that a gesture is a detector, a fixture and a test. Label six to eight `good first issue`s before the launch post, not after: a new formation, a new gesture, a new profile, a preset palette, a recorded fixture set.
+6. **The `hand-features` package on npm.** Landmarks in, `HandInfo` out, zero dependencies, the fixtures as its test suite. It is the part other people can use without adopting the whole app, and the npm page links back.
+7. **A write-up of what MediaPipe Tasks does in the browser that the docs do not say.** One task per module worker, the telemetry endpoint, the handedness swap for raw frames, hand-centred world landmarks, pinned models with SHA-256. Four short sections, each with its one-line fix. This is the post that travels: it answers questions people are already searching for. It can be drafted now.
+8. **Repository hygiene that signals care.** Topics (webgpu, mediapipe, three-js, hand-tracking, creative-coding), a social preview image, MIT and CI badges, a CHANGELOG grown from this phase log, a short CODE_OF_CONDUCT.
+9. **A launch sequence rather than a launch.** Tag v0.1.0 when Phase 3 renders 500k particles. Post the GIF and the demo link to r/webdev, r/creativecoding, the Three.js forum and Show HN on a weekday morning US time, and answer every comment on the first day. Post the MediaPipe write-up a week later as a second wave.
+10. **Measure what stars follow.** Demo sessions that reach a first recognised gesture, fixtures contributed by others, forks that add a profile.
+
+Timing: items 4 to 8 are Phase 6 as planned. Items 1 to 3 need Phase 3 (the GIF needs the GPU field) and Phase 5 (profiles). Item 7 needs nothing.
+
+## 7. Phase log
 
 ### Phase 0 — 2026-09-12
 
@@ -250,5 +267,5 @@ Next: your review, then Phase 2 (gesture window, detectors, hysteresis, `Gesture
 
 ### Interlude — 2026-09-23: visual pass
 
-Not a phase; requested between Phase 1 and Phase 2. The chrome gained a visual system: an Instrument Serif wordmark and IBM Plex Mono readouts, both self-hosted from npm so the runtime still touches no third party; a glyph tile per formation instead of the native select; colour swatches with a custom-colour well; styled sliders; a status LED for tracking; the overlay laid out as an instrument readout with key chips; a quiet vignette over the stage. Particles render as soft radial sprites with per-particle brightness instead of hard squares. Pipeline code is untouched: the changes live in `src/ui/` and in the material setup of `src/sim/ParticleScene.ts`. Found and fixed on the way: letter shortcuts were swallowed while a tile or swatch had focus.
+Not a phase; requested between Phase 1 and Phase 2. The chrome gained a visual system: an Instrument Serif wordmark and IBM Plex Mono readouts, both self-hosted from npm so the runtime still touches no third party; a glyph tile per formation instead of the native select; colour swatches with a custom-colour well; styled sliders; a status LED for tracking; the overlay laid out as an instrument readout with key chips; a quiet vignette over the stage. Particles render as soft radial sprites with per-particle brightness instead of hard squares. Pipeline code is untouched: the changes live in `src/ui/` and in the material setup of `src/sim/ParticleScene.ts`. Found and fixed on the way: letter shortcuts were swallowed while a tile or swatch had focus. A follow-up fixed the camera in place and gave each formation its own spin axis and rate: the auto-orbiting camera had been showing the tilted discs edge-on for part of every turn, which read as noise rather than shape. Drift is gentler, and a formation switch folds the current turn into the particles so nothing snaps.
 
