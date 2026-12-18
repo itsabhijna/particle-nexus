@@ -6,6 +6,8 @@ import { ControlPanel } from './ControlPanel'
 import { DebugOverlay } from './DebugOverlay'
 import { ParticleCanvas } from './ParticleCanvas'
 import { recordFixture } from './recordFixture'
+import { recordGesture } from './recordGesture'
+import { useGestures } from './useGestures'
 import { useHands } from './useHands'
 import { useKey } from './useKey'
 
@@ -15,11 +17,13 @@ export function App() {
   const sceneRef = useRef<ParticleScene | null>(null)
   const tracker = useTracker()
   const hands = useHands(tracker.result)
+  const gestures = useGestures(tracker.result, hands)
 
   useKey({
     d: () => setDebug((on) => !on),
     f: () => tracker.setFaceEnabled(!tracker.status.face),
     r: () => recordFixture(tracker.result),
+    g: () => recordGesture(gestures.window),
   })
 
   return (
@@ -29,6 +33,7 @@ export function App() {
         settings={settings}
         onChange={setSettings}
         tracking={tracker.status}
+        gesture={gestures.state}
         onStartTracking={tracker.start}
         onStopTracking={tracker.stop}
       />
@@ -38,6 +43,7 @@ export function App() {
         status={tracker.status}
         result={tracker.result}
         hands={hands}
+        gestures={gestures}
         renderFps={() => sceneRef.current?.renderFps ?? 0}
       />
     </main>

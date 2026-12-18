@@ -430,6 +430,24 @@ body,
   background: rgba(255, 255, 255, 0.1);
 }
 
+.section-value.is-muted {
+  color: var(--muted);
+}
+
+.meter {
+  height: 3px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 2px;
+}
+
+.meter > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.12s linear;
+}
+
 .note {
   margin: 0;
   font: 12px/1.45 var(--font-ui);

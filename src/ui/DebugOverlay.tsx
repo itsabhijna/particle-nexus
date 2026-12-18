@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { correctHandedness, mirrorX } from '../features/handInfo'
 import type { HandInfo, Handedness } from '../features/types'
+import { DEFAULT_OPTIONS } from '../gestures/stateMachine'
+import { GESTURES } from '../gestures/types'
 import type { TrackerResult } from '../tracking/types'
 import type { TrackerStatus } from '../tracking/useTracker'
 import { describeTracking } from './status'
+import type { GestureStep } from './useGestures'
 import type { HandPair } from './useHands'
 
 // MediaPipe hand skeleton as pairs of landmark indices.
@@ -24,10 +27,11 @@ interface Props {
   status: TrackerStatus
   result: TrackerResult | null
   hands: HandPair
+  gestures: GestureStep
   renderFps: () => number
 }
 
-export function DebugOverlay({ visible, videoRef, status, result, hands, renderFps }: Props) {
+export function DebugOverlay({ visible, videoRef, status, result, hands, gestures, renderFps }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [, setTick] = useState(0)
 
@@ -71,6 +75,17 @@ export function DebugOverlay({ visible, videoRef, status, result, hands, renderF
         <dd data-stat="right">{describeHand(hands.right)}</dd>
         <dt className="hand-left">left</dt>
         <dd data-stat="left">{describeHand(hands.left)}</dd>
+        <dt>power</dt>
+        <dd data-stat="power">
+          {gestures.state.power} · {gestures.state.intensity.toFixed(2)} · distance {gestures.state.distance.toFixed(2)}
+        </dd>
+        <dt>scores</dt>
+        <dd data-stat="scores">{GESTURES.map((g) => `${g} ${gestures.scores[g].toFixed(2)}`).join(' · ')}</dd>
+        <dt>machine</dt>
+        <dd data-stat="machine">
+          candidate {gestures.machine.candidate ?? '–'} {gestures.machine.candidateFrames}/{DEFAULT_OPTIONS.activateFrames} · release{' '}
+          {gestures.machine.releaseFrames}/{DEFAULT_OPTIONS.releaseFrames} · window {gestures.window.length}
+        </dd>
       </dl>
       <span className="sr-only" data-stat="tracking">{describeTracking(status)}</span>
       {/* The video is CSS-mirrored so the user sees a mirror. The canvas is not: it plots mirrorX(landmark.x),
@@ -87,7 +102,10 @@ export function DebugOverlay({ visible, videoRef, status, result, hands, renderF
           <kbd>F</kbd> face landmarker
         </span>
         <span>
-          <kbd>R</kbd> copy fixture
+          <kbd>R</kbd> copy hand fixture
+        </span>
+        <span>
+          <kbd>G</kbd> copy gesture window
         </span>
       </p>
     </aside>

@@ -1,7 +1,9 @@
 import { FORMATION_IDS, PARTICLE_COUNT_RANGE, type FormationId, type ParticleSettings } from '../sim/types'
+import type { GestureState } from '../gestures/types'
 import type { TrackerStatus } from '../tracking/useTracker'
 import { FormationGlyph } from './FormationGlyph'
 import { FORMATION_LABELS } from './formations'
+import { POWER_LABELS } from './powers'
 import { Slider } from './Slider'
 import { describeTracking } from './status'
 
@@ -11,11 +13,12 @@ interface Props {
   settings: ParticleSettings
   onChange: (next: ParticleSettings) => void
   tracking: TrackerStatus
+  gesture: GestureState
   onStartTracking: () => void
   onStopTracking: () => void
 }
 
-export function ControlPanel({ settings, onChange, tracking, onStartTracking, onStopTracking }: Props) {
+export function ControlPanel({ settings, onChange, tracking, gesture, onStartTracking, onStopTracking }: Props) {
   const update = <K extends keyof ParticleSettings>(key: K, value: ParticleSettings[K]) =>
     onChange({ ...settings, [key]: value })
   const trackingActive = tracking.state === 'starting' || tracking.state === 'running'
@@ -28,7 +31,7 @@ export function ControlPanel({ settings, onChange, tracking, onStartTracking, on
           <h1 className="wordmark">
             Particle <em>Nexus</em>
           </h1>
-          <span className="phase-tag">phase 1</span>
+          <span className="phase-tag">phase 2</span>
         </div>
         <p className="tagline">gesture-driven particle field</p>
       </header>
@@ -113,6 +116,18 @@ export function ControlPanel({ settings, onChange, tracking, onStartTracking, on
           </button>
         )}
         {tracking.state === 'error' && tracking.error ? <p className="note error">{tracking.error}</p> : null}
+      </div>
+
+      <div className="section" role="group" aria-label="Gesture">
+        <p className="section-title">
+          Gesture{' '}
+          <span className={`section-value${gesture.power === 'neutral' ? ' is-muted' : ''}`} aria-live="polite">
+            {POWER_LABELS[gesture.power]}
+          </span>
+        </p>
+        <div className="meter" aria-hidden="true">
+          <span style={{ width: `${Math.round(gesture.intensity * 100)}%` }} />
+        </div>
       </div>
 
       <footer className="panel-foot">
