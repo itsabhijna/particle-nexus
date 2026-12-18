@@ -193,7 +193,66 @@ Headless Chromium with a fake camera exercises the whole chain: wasm load from `
 - **Face landmarker failures do not loop.** A creation error now reports once, leaves the face off, and the next `F` tries again.
 - **Harmless console noise.** MediaPipe prints its own glog lines (`W0923 … gl_context.cc`) and TensorFlow Lite prints `INFO: Created TensorFlow Lite XNNPACK delegate for CPU` through `console.error`. Neither is ours; `[tracker]` prefixes mark our warnings.
 
-## 6. Standing out (input for Phase 6)
+## 6. Phase 2 — temporal gesture layer
+
+Started 2026-12-18 on your go-ahead. Everything downstream of this layer reads `GestureState` and nothing else.
+
+### Contract
+
+`src/gestures/types.ts`:
+
+- `Power = 'qiBall' | 'push' | 'clouds' | 'spiral' | 'attract' | 'neutral'`.
+- `GestureState = { power, leftHand?, rightHand?, distance, intensity, timestamp }` and nothing else. `distance` is the normalised screen distance between the two palm centres (0 with fewer than two hands), `intensity` the active gesture's score (0 when neutral), `timestamp` the tracker time of the frame that produced it.
+- `HandFrame = { timestamp, left?, right? }` is one frame as the gesture layer sees it; `GestureFixture` is a list of them on disk.
+
+### Window
+
+`GestureWindow` holds the last 15 frames, half a second at 30 fps, as an immutable value: `push` returns a new window. Immutability lets the React side derive the next state during render without double-counting under StrictMode, and it keeps every detector a pure function of its input.
+
+### Detectors, one file each, `(window) => { score }` with the score in 0..1
+
+Units are the Phase 1 conventions: positions in mirrored screen units, velocities in metres per second, normals in viewer space with z toward the camera. So push reads `velocity.z > 0` for "toward the camera", not the negative z the task list quotes from the old code.
+
+| Gesture | Evidence per frame | Over the window |
+|---|---|---|
+| qiBall | both hands; palm distance 0.10 or less scores 1, 0.35 or more scores 0; palms opposed, `−dot(nL, nR)`; both slower than 0.3 m/s | mean over frames with both hands, scaled by how many of the 15 had both |
+| push | both palms toward the camera (`normal.z` 0.5 scores 1); both approaching (`velocity.z` 0.5 m/s scores 1) | mean, times a sustain term that needs 40% of frames approaching and is full at 80% |
+| clouds | both hands moving sideways the same way, 0.5 m/s scores 1, scaled by the share of each hand's motion that is sideways | mean, times the same sustain term |
+| spiral | one hand: a circle fitted to its last 15 palm positions by algebraic least squares; arc coverage (full at 70% of a turn), fit residual (zero cost at 5% of the radius, full at 25%), radius between 0.05 and 0.35 screen units, and the hand actually moving (0.3 m/s) | best hand |
+| attract | one hand open (`isOpen` 0.8 scores 1) and still (slower than 0.3 m/s); damped to nothing when the other hand is within 0.15, untouched beyond 0.30, so two still hands read as qiBall | best hand |
+
+### State machine
+
+Pure: `step(previous, scores, options) → next`. The highest score at or above `activate` (0.5) is the candidate; the same candidate for `activateFrames` (6) consecutive frames becomes the power. The active power holds while its own score stays above `release` (0.3); below that for `releaseFrames` (10) consecutive frames it drops to neutral. Another gesture can take over directly, but only by being the top candidate for its own six frames, so two gestures near a boundary cannot alternate. The two thresholds are hysteresis in score, the two counts hysteresis in time; all four are options, which is where Phase 5's per-profile sensitivity plugs in.
+
+### Files
+
+| File | Job |
+|---|---|
+| `src/gestures/types.ts` | `Power`, `GestureState`, `HandFrame`, `GestureFixture`, `Detector`, `Scores`. |
+| `src/gestures/window.ts` | `GestureWindow`: immutable last-15 buffer with `hand(side)` and `pairs()` views. |
+| `src/gestures/detectors/common.ts` | ramps, means, speed, stillness, palm distance. |
+| `src/gestures/detectors/{qiBall,push,clouds,spiral,attract}.ts` | one pure detector each, as in the table. |
+| `src/gestures/detectors/index.ts` | `DETECTORS` and `detectAll(window)`. |
+| `src/gestures/stateMachine.ts` | options, `MachineState`, `stepStateMachine`, `toGestureState`. |
+| `src/ui/useGestures.ts` | steps window and machine once per tracker result, derived-state style like `useHands`. |
+| `src/ui/recordGesture.ts` | `G`: copies the current window as a fixture. |
+| `tests/fixtures/gestures/*.json` | five synthetic windows, 24 to 30 frames each. |
+| `tests/gestures/{window,detectors,stateMachine}.test.ts` | see below. |
+
+Modified: `App.tsx` (hook and key), `ControlPanel.tsx` (power label and intensity bar, phase tag), `DebugOverlay.tsx` (scores and counters), `styles.css`, `README.md`.
+
+Deleted: nothing. No other powers exist in this codebase; the old ten-value `PowerType` was never carried over.
+
+### Fixtures and recording
+
+One file per gesture under `tests/fixtures/gestures/`, synthetic and marked so, in the exact shape the `G` key writes. The recorder lives in the page rather than in `scripts/` because it needs the live window; that is the only departure from the task list's `scripts/recordGesture.ts`. Tests: each detector scores at least 0.6 on its own fixture and at most 0.3 on every other; the state machine run over each fixture ends in that gesture; a 3-frame blip does not activate; activation lands on the sixth frame and release on the tenth; jitter across the activation threshold does not drop an active gesture.
+
+### What only a camera can show
+
+Whether the thresholds fit real hands. The overlay shows all five scores live and the candidate and release counters, and `G` captures the window the moment a pose is held, so tuning is a matter of recording and adjusting one constant at a time.
+
+## 7. Standing out (input for Phase 6)
 
 What gets a project like this noticed, in the order it matters:
 
@@ -210,7 +269,7 @@ What gets a project like this noticed, in the order it matters:
 
 Timing: items 4 to 8 are Phase 6 as planned. Items 1 to 3 need Phase 3 (the GIF needs the GPU field) and Phase 5 (profiles). Item 7 needs nothing.
 
-## 7. Phase log
+## 8. Phase log
 
 ### Phase 0 — 2026-09-12
 
