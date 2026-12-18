@@ -1,0 +1,1236 @@
+{
+  "synthetic": true,
+  "note": "Two hands 0.14 apart, palms facing each other, still. Synthetic window, not a recording. Replace by holding the gesture and pressing G in the debug overlay.",
+  "frames": [
+    {
+      "timestamp": 1000,
+      "left": {
+        "x": 0.43,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": 1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": 0,
+          "y": 0.02,
+          "z": 0
+        },
+        "handedness": "left",
+        "confidence": 0.97
+      },
+      "right": {
+        "x": 0.57,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": -1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": 0.01819,
+          "y": -0.00832,
+          "z": 0.00909
+        },
+        "handedness": "right",
+        "confidence": 0.97
+      }
+    },
+    {
+      "timestamp": 1033.33333,
+      "left": {
+        "x": 0.43,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": 1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": 0.00462,
+          "y": 0.01911,
+          "z": 0.00166
+        },
+        "handedness": "left",
+        "confidence": 0.97
+      },
+      "right": {
+        "x": 0.57,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": -1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": 0.01577,
+          "y": -0.01333,
+          "z": 0.00828
+        },
+        "handedness": "right",
+        "confidence": 0.97
+      }
+    },
+    {
+      "timestamp": 1066.66667,
+      "left": {
+        "x": 0.43,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": 1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": 0.009,
+          "y": 0.01651,
+          "z": 0.00327
+        },
+        "handedness": "left",
+        "confidence": 0.97
+      },
+      "right": {
+        "x": 0.57,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": -1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": 0.0125,
+          "y": -0.01714,
+          "z": 0.00723
+        },
+        "handedness": "right",
+        "confidence": 0.97
+      }
+    },
+    {
+      "timestamp": 1100,
+      "left": {
+        "x": 0.43,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": 1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": 0.01288,
+          "y": 0.01243,
+          "z": 0.00479
+        },
+        "handedness": "left",
+        "confidence": 0.97
+      },
+      "right": {
+        "x": 0.57,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": -1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": 0.00855,
+          "y": -0.01942,
+          "z": 0.00598
+        },
+        "handedness": "right",
+        "confidence": 0.97
+      }
+    },
+    {
+      "timestamp": 1133.33333,
+      "left": {
+        "x": 0.43,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": 1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": 0.01607,
+          "y": 0.00725,
+          "z": 0.00618
+        },
+        "handedness": "left",
+        "confidence": 0.97
+      },
+      "right": {
+        "x": 0.57,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": -1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": 0.00414,
+          "y": -0.01997,
+          "z": 0.00457
+        },
+        "handedness": "right",
+        "confidence": 0.97
+      }
+    },
+    {
+      "timestamp": 1166.66667,
+      "left": {
+        "x": 0.43,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": 1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": 0.01839,
+          "y": 0.00141,
+          "z": 0.0074
+        },
+        "handedness": "left",
+        "confidence": 0.97
+      },
+      "right": {
+        "x": 0.57,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": -1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": -0.0005,
+          "y": -0.01873,
+          "z": 0.00303
+        },
+        "handedness": "right",
+        "confidence": 0.97
+      }
+    },
+    {
+      "timestamp": 1200,
+      "left": {
+        "x": 0.43,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": 1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": 0.01971,
+          "y": -0.00454,
+          "z": 0.00841
+        },
+        "handedness": "left",
+        "confidence": 0.97
+      },
+      "right": {
+        "x": 0.57,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": -1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": -0.00511,
+          "y": -0.01582,
+          "z": 0.00141
+        },
+        "handedness": "right",
+        "confidence": 0.97
+      }
+    },
+    {
+      "timestamp": 1233.33333,
+      "left": {
+        "x": 0.43,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": 1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": 0.01996,
+          "y": -0.0101,
+          "z": 0.00919
+        },
+        "handedness": "left",
+        "confidence": 0.97
+      },
+      "right": {
+        "x": 0.57,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": -1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": -0.00944,
+          "y": -0.0115,
+          "z": -0.00025
+        },
+        "handedness": "right",
+        "confidence": 0.97
+      }
+    },
+    {
+      "timestamp": 1266.66667,
+      "left": {
+        "x": 0.43,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": 1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": 0.01913,
+          "y": -0.01475,
+          "z": 0.00972
+        },
+        "handedness": "left",
+        "confidence": 0.97
+      },
+      "right": {
+        "x": 0.57,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": -1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": -0.01326,
+          "y": -0.00615,
+          "z": -0.00191
+        },
+        "handedness": "right",
+        "confidence": 0.97
+      }
+    },
+    {
+      "timestamp": 1300,
+      "left": {
+        "x": 0.43,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": 1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": 0.01726,
+          "y": -0.01808,
+          "z": 0.00997
+        },
+        "handedness": "left",
+        "confidence": 0.97
+      },
+      "right": {
+        "x": 0.57,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": -1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": -0.01637,
+          "y": -0.00025,
+          "z": -0.00351
+        },
+        "handedness": "right",
+        "confidence": 0.97
+      }
+    },
+    {
+      "timestamp": 1333.33333,
+      "left": {
+        "x": 0.43,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": 1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": 0.01446,
+          "y": -0.0198,
+          "z": 0.00995
+        },
+        "handedness": "left",
+        "confidence": 0.97
+      },
+      "right": {
+        "x": 0.57,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": -1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": -0.01858,
+          "y": 0.00567,
+          "z": -0.00501
+        },
+        "handedness": "right",
+        "confidence": 0.97
+      }
+    },
+    {
+      "timestamp": 1366.66667,
+      "left": {
+        "x": 0.43,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": 1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": 0.01088,
+          "y": -0.01975,
+          "z": 0.00966
+        },
+        "handedness": "left",
+        "confidence": 0.97
+      },
+      "right": {
+        "x": 0.57,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": -1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": -0.01979,
+          "y": 0.01109,
+          "z": -0.00638
+        },
+        "handedness": "right",
+        "confidence": 0.97
+      }
+    },
+    {
+      "timestamp": 1400,
+      "left": {
+        "x": 0.43,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": 1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": 0.0067,
+          "y": -0.01794,
+          "z": 0.00909
+        },
+        "handedness": "left",
+        "confidence": 0.97
+      },
+      "right": {
+        "x": 0.57,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": -1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": -0.01992,
+          "y": 0.01551,
+          "z": -0.00757
+        },
+        "handedness": "right",
+        "confidence": 0.97
+      }
+    },
+    {
+      "timestamp": 1433.33333,
+      "left": {
+        "x": 0.43,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": 1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": 0.00216,
+          "y": -0.01452,
+          "z": 0.00828
+        },
+        "handedness": "left",
+        "confidence": 0.97
+      },
+      "right": {
+        "x": 0.57,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": -1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": -0.01898,
+          "y": 0.01855,
+          "z": -0.00855
+        },
+        "handedness": "right",
+        "confidence": 0.97
+      }
+    },
+    {
+      "timestamp": 1466.66667,
+      "left": {
+        "x": 0.43,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": 1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": -0.00249,
+          "y": -0.00981,
+          "z": 0.00723
+        },
+        "handedness": "left",
+        "confidence": 0.97
+      },
+      "right": {
+        "x": 0.57,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": -1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": -0.01701,
+          "y": 0.01993,
+          "z": -0.00929
+        },
+        "handedness": "right",
+        "confidence": 0.97
+      }
+    },
+    {
+      "timestamp": 1500,
+      "left": {
+        "x": 0.43,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": 1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": -0.00702,
+          "y": -0.00422,
+          "z": 0.00598
+        },
+        "handedness": "left",
+        "confidence": 0.97
+      },
+      "right": {
+        "x": 0.57,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": -1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": -0.01411,
+          "y": 0.01953,
+          "z": -0.00978
+        },
+        "handedness": "right",
+        "confidence": 0.97
+      }
+    },
+    {
+      "timestamp": 1533.33333,
+      "left": {
+        "x": 0.43,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": 1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": -0.01116,
+          "y": 0.00175,
+          "z": 0.00457
+        },
+        "handedness": "left",
+        "confidence": 0.97
+      },
+      "right": {
+        "x": 0.57,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": -1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": -0.01045,
+          "y": 0.01739,
+          "z": -0.00999
+        },
+        "handedness": "right",
+        "confidence": 0.97
+      }
+    },
+    {
+      "timestamp": 1566.66667,
+      "left": {
+        "x": 0.43,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": 1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": -0.01469,
+          "y": 0.00756,
+          "z": 0.00303
+        },
+        "handedness": "left",
+        "confidence": 0.97
+      },
+      "right": {
+        "x": 0.57,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": -1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": -0.00623,
+          "y": 0.01369,
+          "z": -0.00993
+        },
+        "handedness": "right",
+        "confidence": 0.97
+      }
+    },
+    {
+      "timestamp": 1600,
+      "left": {
+        "x": 0.43,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": 1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": -0.01743,
+          "y": 0.01269,
+          "z": 0.00141
+        },
+        "handedness": "left",
+        "confidence": 0.97
+      },
+      "right": {
+        "x": 0.57,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": -1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": -0.00166,
+          "y": 0.00877,
+          "z": -0.00959
+        },
+        "handedness": "right",
+        "confidence": 0.97
+      }
+    },
+    {
+      "timestamp": 1633.33333,
+      "left": {
+        "x": 0.43,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": 1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": -0.01923,
+          "y": 0.01669,
+          "z": -0.00025
+        },
+        "handedness": "left",
+        "confidence": 0.97
+      },
+      "right": {
+        "x": 0.57,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": -1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": 0.00299,
+          "y": 0.00307,
+          "z": -0.00899
+        },
+        "handedness": "right",
+        "confidence": 0.97
+      }
+    },
+    {
+      "timestamp": 1666.66667,
+      "left": {
+        "x": 0.43,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": 1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": -0.01998,
+          "y": 0.0192,
+          "z": -0.00191
+        },
+        "handedness": "left",
+        "confidence": 0.97
+      },
+      "right": {
+        "x": 0.57,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": -1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": 0.00748,
+          "y": -0.00291,
+          "z": -0.00813
+        },
+        "handedness": "right",
+        "confidence": 0.97
+      }
+    },
+    {
+      "timestamp": 1700,
+      "left": {
+        "x": 0.43,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": 1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": -0.01965,
+          "y": 0.02,
+          "z": -0.00351
+        },
+        "handedness": "left",
+        "confidence": 0.97
+      },
+      "right": {
+        "x": 0.57,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": -1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": 0.01157,
+          "y": -0.00863,
+          "z": -0.00706
+        },
+        "handedness": "right",
+        "confidence": 0.97
+      }
+    },
+    {
+      "timestamp": 1733.33333,
+      "left": {
+        "x": 0.43,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": 1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": -0.01825,
+          "y": 0.019,
+          "z": -0.00501
+        },
+        "handedness": "left",
+        "confidence": 0.97
+      },
+      "right": {
+        "x": 0.57,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": -1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": 0.01503,
+          "y": -0.01357,
+          "z": -0.00578
+        },
+        "handedness": "right",
+        "confidence": 0.97
+      }
+    },
+    {
+      "timestamp": 1766.66667,
+      "left": {
+        "x": 0.43,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": 1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": -0.01587,
+          "y": 0.01631,
+          "z": -0.00638
+        },
+        "handedness": "left",
+        "confidence": 0.97
+      },
+      "right": {
+        "x": 0.57,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": -1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": 0.01767,
+          "y": -0.01731,
+          "z": -0.00435
+        },
+        "handedness": "right",
+        "confidence": 0.97
+      }
+    },
+    {
+      "timestamp": 1800,
+      "left": {
+        "x": 0.43,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": 1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": -0.01263,
+          "y": 0.01217,
+          "z": -0.00757
+        },
+        "handedness": "left",
+        "confidence": 0.97
+      },
+      "right": {
+        "x": 0.57,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": -1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": 0.01936,
+          "y": -0.0195,
+          "z": -0.00279
+        },
+        "handedness": "right",
+        "confidence": 0.97
+      }
+    },
+    {
+      "timestamp": 1833.33333,
+      "left": {
+        "x": 0.43,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": 1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": -0.0087,
+          "y": 0.00693,
+          "z": -0.00855
+        },
+        "handedness": "left",
+        "confidence": 0.97
+      },
+      "right": {
+        "x": 0.57,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": -1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": 0.02,
+          "y": -0.01994,
+          "z": -0.00116
+        },
+        "handedness": "right",
+        "confidence": 0.97
+      }
+    },
+    {
+      "timestamp": 1866.66667,
+      "left": {
+        "x": 0.43,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": 1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": -0.0043,
+          "y": 0.00108,
+          "z": -0.00929
+        },
+        "handedness": "left",
+        "confidence": 0.97
+      },
+      "right": {
+        "x": 0.57,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": -1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": 0.01955,
+          "y": -0.01861,
+          "z": 0.0005
+        },
+        "handedness": "right",
+        "confidence": 0.97
+      }
+    },
+    {
+      "timestamp": 1900,
+      "left": {
+        "x": 0.43,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": 1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": 0.00034,
+          "y": -0.00487,
+          "z": -0.00978
+        },
+        "handedness": "left",
+        "confidence": 0.97
+      },
+      "right": {
+        "x": 0.57,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": -1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": 0.01804,
+          "y": -0.01561,
+          "z": 0.00215
+        },
+        "handedness": "right",
+        "confidence": 0.97
+      }
+    },
+    {
+      "timestamp": 1933.33333,
+      "left": {
+        "x": 0.43,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": 1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": 0.00495,
+          "y": -0.01039,
+          "z": -0.00999
+        },
+        "handedness": "left",
+        "confidence": 0.97
+      },
+      "right": {
+        "x": 0.57,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": -1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": 0.01556,
+          "y": -0.01122,
+          "z": 0.00374
+        },
+        "handedness": "right",
+        "confidence": 0.97
+      }
+    },
+    {
+      "timestamp": 1966.66667,
+      "left": {
+        "x": 0.43,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": 1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": 0.0093,
+          "y": -0.01497,
+          "z": -0.00993
+        },
+        "handedness": "left",
+        "confidence": 0.97
+      },
+      "right": {
+        "x": 0.57,
+        "y": 0.5,
+        "z": 0.55,
+        "isOpen": 0.75,
+        "roll": 0,
+        "normal": {
+          "x": -1,
+          "y": 0,
+          "z": 0
+        },
+        "velocity": {
+          "x": 0.01223,
+          "y": -0.00583,
+          "z": 0.00523
+        },
+        "handedness": "right",
+        "confidence": 0.97
+      }
+    }
+  ]
+}
