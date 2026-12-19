@@ -6,13 +6,13 @@
  * which reads as crisp points that glow where they crowd. From there the sprite diameter shrinks
  * as count^-0.35, so the field's total ink grows only as count^0.3 and a dense field earns a
  * little glow without washing out. A floor in device pixels keeps a sprite from shrinking into
- * sub-pixel shimmer; when that floor enlarges a sprite, its opacity drops by the same area ratio,
+ * sub-pixel shimmer and blocky dots; when that floor enlarges a sprite, its opacity drops by the same area ratio,
  * so the exposure is the same on a 768-pixel laptop and a Retina display.
  */
 const REFERENCE_COUNT = 10_000
 const REFERENCE_FRACTION = 0.0043
 const SIZE_EXPONENT = 0.35
-const MIN_PIXELS = 2
+const MIN_PIXELS = 3
 const MAX_FRACTION = 0.01
 const MAX_OPACITY = 0.9
 
@@ -53,6 +53,6 @@ export function spriteLook(count: number, drawingBufferHeight: number): SpriteLo
 export const FOG_NEAR_OFFSET = -1
 export const FOG_FAR_OFFSET = 7
 /** Distance from the stage plane at which a sprite has fully bloomed. */
-export const FOCUS_RANGE = 3.5
+export const FOCUS_RANGE = 4.5
 /** A fully defocused sprite is (1 + BOKEH_GAIN) times wider, and dimmer by the square of that. */
-export const BOKEH_GAIN = 1.8
+export const BOKEH_GAIN = 1.2

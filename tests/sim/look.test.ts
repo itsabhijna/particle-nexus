@@ -23,9 +23,9 @@ describe('spriteLook', () => {
     expect(ink(40_000, RETINA) / ink(10_000, RETINA)).toBeCloseTo(4 ** 0.3, 3)
   })
 
-  it('never shrinks a sprite under 2 device pixels, and dims it to pay for the floor', () => {
+  it('never shrinks a sprite under 3 device pixels, and dims it to pay for the floor', () => {
     const look = spriteLook(1_000_000, RETINA)
-    expect(look.fraction * RETINA).toBeCloseTo(2, 6)
+    expect(look.fraction * RETINA).toBeCloseTo(3, 6)
     expect(look.opacity).toBeLessThan(0.9)
   })
 
