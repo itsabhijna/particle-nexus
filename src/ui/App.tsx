@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { clampCount, GPU_COUNTS, type ParticleStage } from '../sim/stage'
+import { suggestedCount } from '../sim/look'
 import { DEFAULT_SETTINGS } from '../sim/types'
 import { useTracker } from '../tracking/useTracker'
 import { ControlPanel } from './ControlPanel'
@@ -13,7 +14,11 @@ import { useHands } from './useHands'
 import { useKey } from './useKey'
 
 export function App() {
-  const [settings, setSettings] = useState(DEFAULT_SETTINGS)
+  // A small screen starts with fewer particles, so each one still reads as a point.
+  const [settings, setSettings] = useState(() => ({
+    ...DEFAULT_SETTINGS,
+    particleCount: suggestedCount(window.innerWidth * window.innerHeight * Math.min(window.devicePixelRatio, 2) ** 2),
+  }))
   const [debug, setDebug] = useState(false)
   const [stage, setStage] = useState<ParticleStage | null>(null)
   const tracker = useTracker()
