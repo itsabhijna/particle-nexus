@@ -7,11 +7,13 @@ export interface PulseHands {
   right?: Partial<HandInfo>
 }
 
-/** Development-only playback into the stage: what the demo script and headless checks drive. */
+/** Development-only playback into the app: what the demo script and headless checks drive. */
 export interface DevHooks {
   stage: ParticleStage
+  /** Replaces the live gesture state, for the stage and the interface alike, until `clear()`. */
   setGestureState(state: GestureState): void
-  /** Holds `power` at full intensity for `seconds`, then returns to neutral. */
+  clear(): void
+  /** Holds `power` at full intensity for `seconds`, then hands control back to the tracker. */
   pulse(power: Power, seconds?: number, hands?: PulseHands): Promise<void>
 }
 
@@ -29,18 +31,19 @@ const hand = (handedness: 'left' | 'right', overrides: Partial<HandInfo> = {}): 
 })
 
 /** Exposed as window.particleNexus in development builds only; production strips the whole body. */
-export function installDevHooks(stage: ParticleStage): void {
+export function installDevHooks(stage: ParticleStage, override: (state: GestureState | null) => void): void {
   if (!import.meta.env.DEV) return
   const hooks: DevHooks = {
     stage,
-    setGestureState: (state) => stage.setGestureState(state),
+    setGestureState: (state) => override(state),
+    clear: () => override(null),
     async pulse(power, seconds = 2, hands = {}) {
       const left = hands.left ? hand('left', hands.left) : undefined
       const right = hands.right ? hand('right', hands.right) : hands.left ? undefined : hand('right')
       const distance = left && right ? Math.hypot(left.x - right.x, left.y - right.y) : 0
-      stage.setGestureState({ power, leftHand: left, rightHand: right, distance, intensity: 1, timestamp: performance.now() })
+      override({ power, leftHand: left, rightHand: right, distance, intensity: 1, timestamp: performance.now() })
       await new Promise((resolve) => setTimeout(resolve, seconds * 1000))
-      stage.setGestureState({ power: 'neutral', leftHand: left, rightHand: right, distance, intensity: 0, timestamp: performance.now() })
+      override(null)
     },
   }
   ;(window as Window & { particleNexus?: DevHooks }).particleNexus = hooks

@@ -70,9 +70,9 @@ const GLYPHS: Record<FormationId, () => ReactNode> = {
   ),
 }
 
-export function FormationGlyph({ id }: { id: FormationId }) {
+export function FormationGlyph({ id, size = 20 }: { id: FormationId; size?: number }) {
   return (
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
       {GLYPHS[id]()}
     </svg>
   )
