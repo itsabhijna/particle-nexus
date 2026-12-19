@@ -1,5 +1,5 @@
 import { gaussian } from '../random'
-import { build, GOLDEN_ANGLE, SUNFLOWER_TILT, tiltX, type Formation } from './build'
+import { build, GOLDEN_ANGLE, SUNFLOWER_TILT, tiltX, toned, type Formation } from './build'
 
 /*
  * A sunflower has to read as one at 10k particles and at a million, so its structure is fixed and
@@ -21,6 +21,8 @@ const HEAD_SHARE = 0.55
 const PETAL_BINS = 64
 /** Below this many particles per petal, most of them trace the outline instead of filling it. */
 const PETAL_FILL_BUDGET = 1500
+/** Petals lean toward the accent, the back ring a little further. */
+const PETAL_TONES = [0.75, 0.9]
 
 /** Half-width of a petal along its length: widest a third of the way out, pointed at the tip. */
 const petalProfile = (t: number): number => PETAL_HALF_WIDTH * Math.sqrt(t) * (1 - t) ** 0.6 * 1.9
@@ -71,6 +73,6 @@ export const sunflower: Formation = (count) => {
     const y = along * Math.sin(angle) + across * Math.cos(angle)
     // Petals lift a little, then lean back; the second ring sits behind the first.
     const z = 0.18 * t - 0.36 * t * t - 0.16 * ring + gaussian(rand) * 0.01
-    return tiltX(x, y, z, SUNFLOWER_TILT)
+    return toned(tiltX(x, y, z, SUNFLOWER_TILT), PETAL_TONES[ring])
   })
 }

@@ -1,5 +1,5 @@
 import { gaussian, type Rand } from '../random'
-import { build, SATURN_TILT, TAU, tiltX, type Formation } from './build'
+import { build, SATURN_TILT, TAU, tiltX, toned, type Formation } from './build'
 
 /*
  * Saturn as structure the particles fill in. The planet is a surface, not a volume: a sphere's
@@ -22,6 +22,10 @@ const RINGS: ReadonlyArray<readonly [number, number, number]> = [
   [2.29, 2.36, 0.7], // A ring beyond the Encke gap
   [2.42, 2.45, 0.5], // F ring, a thread
 ]
+/** Each ring's tone, inside out: the C and F rings lean furthest toward the accent. */
+const RING_TONES = [0.9, 0.3, 0.6, 0.6, 1.0]
+const STORM_TONE = 0.55
+const MOON_TONE = 1
 const MOONS: ReadonlyArray<readonly [number, number]> = [
   [1.99, 0.0], // in the Cassini division
   [2.62, 2.4], // a shepherd outside the F ring
@@ -33,12 +37,12 @@ const RING_SHARE = 54
 const ringWeights = RINGS.map(([r0, r1, density]) => density * (r1 * r1 - r0 * r0))
 const ringTotal = ringWeights.reduce((sum, w) => sum + w, 0)
 
-function ringRadius(rand: Rand): number {
+function ringSample(rand: Rand): readonly [number, number] {
   let pick = rand() * ringTotal
   let index = 0
   while (index < RINGS.length - 1 && pick > ringWeights[index]) pick -= ringWeights[index++]
   const [r0, r1] = RINGS[index]
-  return PLANET_RADIUS * Math.sqrt(r0 * r0 + rand() * (r1 * r1 - r0 * r0))
+  return [PLANET_RADIUS * Math.sqrt(r0 * r0 + rand() * (r1 * r1 - r0 * r0)), RING_TONES[index]]
 }
 
 /** How crowded the surface is at a latitude: bands around the globe, thinning toward the poles. */
@@ -68,20 +72,20 @@ export const saturn: Formation = (count) =>
         const lat = STORM_LATITUDE + gaussian(rand) * STORM_RADIUS * 0.5
         const lon = gaussian(rand) * STORM_RADIUS
         const ring = Math.cos(lat)
-        return tiltX(PLANET_RADIUS * ring * Math.cos(lon), PLANET_RADIUS * FLATTENING * Math.sin(lat), PLANET_RADIUS * ring * Math.sin(lon), SATURN_TILT)
+        return toned(tiltX(PLANET_RADIUS * ring * Math.cos(lon), PLANET_RADIUS * FLATTENING * Math.sin(lat), PLANET_RADIUS * ring * Math.sin(lon), SATURN_TILT), STORM_TONE)
       }
       const [x, y, z] = planetPoint(rand)
       return tiltX(x, y, z, SATURN_TILT)
     }
     if (slot < PLANET_SHARE + RING_SHARE) {
       // Fine ringlets ripple the two main rings; the gaps between the table's rows stay empty.
-      let r = ringRadius(rand)
-      while (r > 1.5 * PLANET_RADIUS && r < 2.4 * PLANET_RADIUS && rand() > 0.75 + 0.25 * Math.sin((r / PLANET_RADIUS) * 90)) r = ringRadius(rand)
+      let [r, tone] = ringSample(rand)
+      while (r > 1.5 * PLANET_RADIUS && r < 2.4 * PLANET_RADIUS && rand() > 0.75 + 0.25 * Math.sin((r / PLANET_RADIUS) * 90)) [r, tone] = ringSample(rand)
       const a = rand() * TAU
-      return tiltX(r * Math.cos(a), gaussian(rand) * RING_THICKNESS, r * Math.sin(a), SATURN_TILT)
+      return toned(tiltX(r * Math.cos(a), gaussian(rand) * RING_THICKNESS, r * Math.sin(a), SATURN_TILT), tone)
     }
     const [orbitRadii, phase] = MOONS[slot % MOONS.length]
     const orbit = orbitRadii * PLANET_RADIUS
     const spread = 0.035
-    return tiltX(orbit * Math.cos(phase) + gaussian(rand) * spread, gaussian(rand) * spread, orbit * Math.sin(phase) + gaussian(rand) * spread, SATURN_TILT)
+    return toned(tiltX(orbit * Math.cos(phase) + gaussian(rand) * spread, gaussian(rand) * spread, orbit * Math.sin(phase) + gaussian(rand) * spread, SATURN_TILT), MOON_TONE)
   })
