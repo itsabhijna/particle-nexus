@@ -331,7 +331,23 @@ What gets a project like this noticed, in the order it matters:
 
 Timing: items 4 to 8 are Phase 6 as planned. Items 1 to 3 need Phase 3 (the GIF needs the GPU field) and Phase 5 (profiles). Item 7 needs nothing.
 
-## 9. Phase log
+## 9. Interface pass (proposal, awaiting your go)
+
+You asked, after the Phase 3 preview, for an interface better than the AI Studio original. Phase 5 already plans the levers (`ui.chrome` full / minimal / none, a gesture legend, large targets, a start screen for profile selection), so this pass builds the shell those levers will drive, with `full` as today's default. In the order I would build them:
+
+1. **Stage first.** The field fills the window. Chrome shrinks to a slim top bar (wordmark, formation name, tracking dot) that fades after a few seconds without pointer movement and returns on hover or any key; `H` toggles it. The controls move into a drawer that slides in from the left on demand, re-skinned, not redesigned: same formation tiles, sliders and swatches.
+2. **Camera preview with the hand skeleton.** A small mirrored picture-in-picture at the bottom right with the 21 landmarks drawn and the current gesture label over it, pulsing on activation. A gesture app has to show people that they are seen; today only the debug overlay does. Drawn on a 2D canvas from the landmark stream the tracker already emits. `C` toggles it.
+3. **Gesture legend.** One row of five cards, glyph plus name plus a one-line how: open hand held still, Attract; two palms facing, Qi ball; push forward, Push; sweep both hands, Clouds; draw a circle, Spiral. The active card lights with the intensity bar. This is Phase 5's `showGestureLegend`, built now.
+4. **Start screen.** Wordmark, one sentence, two buttons: "Start with camera" and "Just watch". It says that tracking runs on the device and nothing leaves the browser, so the camera prompt is expected. Phase 5's profile picker and Phase 6's demo link land on this screen.
+5. **Formations and colours as a strip** along the bottom of the drawer or the stage, large enough for touch (Phase 5's `largeTargets`), with the formation name as a caption.
+6. **Polish.** Keep Instrument Serif and Plex Mono; 200 ms transitions; visible focus states; honour `prefers-reduced-motion`; one glass surface for every panel; no layout break down to 900 px wide.
+7. **Developer residue off the product surface.** The phase tag, the FPS counter and the key hints move into the debug overlay behind `D`.
+
+Not in this pass: audio, profiles, metrics (Phases 4 and 5), mobile layouts (camera plus WebGPU on phones is a different project).
+
+Verification here: every item except the camera preview's live content is visible with the fake camera and fixture playback, so screenshots at 1366 × 768 and 1440 × 900 at two pixel ratios go in the log. If you have screenshots of the AI Studio original, send them before I start: anything you liked there is cheaper to keep than to rediscover.
+
+## 10. Phase log
 
 ### Phase 0 — 2026-09-12
 
