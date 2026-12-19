@@ -1,11 +1,11 @@
 import { Color } from 'three'
 
 /**
- * The accent is the base colour turned this far around the hue wheel: close enough to belong to the
- * same palette, far enough to read as a second colour. Formations hand out a tone per particle that
- * mixes the base toward it, so one colour choice still drives the whole picture.
+ * The accent is the base colour's complement, half a turn around the hue wheel: the strongest
+ * contrast two hues can have, and still one palette because it follows from one choice. Formations
+ * hand out a tone per particle that mixes the base toward it.
  */
-export const ACCENT_HUE_SHIFT = -55 / 360
+export const ACCENT_HUE_SHIFT = 0.5
 
 export function accentFor(hex: string): Color {
   const hsl = { h: 0, s: 0, l: 0 }

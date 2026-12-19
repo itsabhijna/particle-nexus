@@ -22,7 +22,7 @@ const PETAL_BINS = 64
 /** Below this many particles per petal, most of them trace the outline instead of filling it. */
 const PETAL_FILL_BUDGET = 1500
 /** Petals lean toward the accent, the back ring a little further. */
-const PETAL_TONES = [0.75, 0.9]
+const PETAL_TONES = [1, 0.85]
 
 /** Half-width of a petal along its length: widest a third of the way out, pointed at the tip. */
 const petalProfile = (t: number): number => PETAL_HALF_WIDTH * Math.sqrt(t) * (1 - t) ** 0.6 * 1.9

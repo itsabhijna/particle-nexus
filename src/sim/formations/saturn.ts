@@ -22,9 +22,9 @@ const RINGS: ReadonlyArray<readonly [number, number, number]> = [
   [2.29, 2.36, 0.7], // A ring beyond the Encke gap
   [2.42, 2.45, 0.5], // F ring, a thread
 ]
-/** Each ring's tone, inside out: the C and F rings lean furthest toward the accent. */
-const RING_TONES = [0.9, 0.3, 0.6, 0.6, 1.0]
-const STORM_TONE = 0.55
+/** Each ring's tone, inside out. Mixes of complementary colours grey out, so tones sit near the ends: the B ring in the base, the rest in the accent. */
+const RING_TONES = [1, 0.1, 0.85, 0.85, 1]
+const STORM_TONE = 1
 const MOON_TONE = 1
 const MOONS: ReadonlyArray<readonly [number, number]> = [
   [1.99, 0.0], // in the Cassini division
