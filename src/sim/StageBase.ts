@@ -1,7 +1,7 @@
-import { Matrix3, Matrix4, PerspectiveCamera, Scene, Vector3, type Camera, type Object3D } from 'three'
+import { Fog, Matrix3, Matrix4, PerspectiveCamera, Scene, Vector3, type Camera, type Object3D } from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import type { GestureState } from '../gestures/types'
-import { spriteLook } from './look'
+import { FOG_FAR_OFFSET, FOG_NEAR_OFFSET, spriteLook } from './look'
 import type { Landmark } from '../tracking/types'
 import { FORMATION_SPIN } from './formations'
 import { INITIAL_INPUTS, stepSimInputs, type SimInputs, type Viewport } from './gestureUniforms'
@@ -19,6 +19,9 @@ export interface StageRenderer {
   dispose(): void
 }
 
+/** The stage's clear colour; fog fades particles toward it. */
+export const BACKGROUND = '#05060b'
+
 /**
  * Everything a stage does that does not depend on where the particles live: the camera, the
  * controls, resizing, timing, the formation spin and turning gesture states into inputs.
@@ -31,6 +34,7 @@ export abstract class StageBase implements ParticleStage {
   protected readonly host: HTMLElement
   protected readonly canvas: HTMLCanvasElement
   protected readonly scene = new Scene()
+  private readonly fog = new Fog(BACKGROUND, 1, 10)
   protected readonly camera = new PerspectiveCamera(50, 1, 0.1, 100)
   protected readonly controls: OrbitControls
   protected settings: ParticleSettings
@@ -59,6 +63,7 @@ export abstract class StageBase implements ParticleStage {
 
     // The camera holds still a little above the stage and each formation turns on its own axis.
     this.camera.position.set(0, 1.8, 8.5)
+    this.scene.fog = this.fog
     this.controls = new OrbitControls(this.camera, this.canvas)
     this.controls.enableDamping = true
     this.controls.enablePan = false
@@ -75,6 +80,11 @@ export abstract class StageBase implements ParticleStage {
     const distance = this.camera.position.length()
     const height = 2 * distance * Math.tan((this.camera.fov * Math.PI) / 360)
     return { width: height * this.camera.aspect, height }
+  }
+
+  /** Camera distance to the stage centre: the plane that is in focus and where fog begins. */
+  protected get focusDistance(): number {
+    return this.camera.position.length()
   }
 
   /** One particle's diameter in stage units at the stage plane, and its peak opacity, for `count` particles. */
@@ -158,6 +168,8 @@ export abstract class StageBase implements ParticleStage {
       this.rotation.setFromMatrix4(this.spinMatrix.makeRotationAxis(this.spinAxis, this.spinAngle))
     }
 
+    this.fog.near = this.focusDistance + FOG_NEAR_OFFSET
+    this.fog.far = this.focusDistance + FOG_FAR_OFFSET
     this.update(dt)
     this.controls.update(dt)
     this.frame = requestAnimationFrame(this.tick)

@@ -27,3 +27,16 @@ export function spriteLook(count: number, drawingBufferHeight: number): SpriteLo
   const opacity = Math.min(MAX_OPACITY, Math.max(MIN_OPACITY, MAX_OPACITY * (budget / fraction) ** 2))
   return { fraction, opacity }
 }
+
+/**
+ * Depth cues, in stage units relative to the camera's distance to the stage centre. Fog fades a
+ * particle toward the background the farther behind the stage plane it sits; depth of field blooms
+ * and dims a sprite the farther it is from that plane in either direction, so the mid-plane stays
+ * crisp while near and far particles soften. Both read as space without changing where anything is.
+ */
+export const FOG_NEAR_OFFSET = -1
+export const FOG_FAR_OFFSET = 7
+/** Distance from the stage plane at which a sprite has fully bloomed. */
+export const FOCUS_RANGE = 3.5
+/** A fully defocused sprite is (1 + BOKEH_GAIN) times wider, and dimmer by the square of that. */
+export const BOKEH_GAIN = 1.8

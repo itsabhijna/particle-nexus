@@ -16,10 +16,9 @@ import { assignFaceSlots, FACE_LANDMARK_COUNT, faceLandmarkToStage, faceTargets 
 import type { Vec3 } from './forces'
 import { brightness } from './spring'
 import { CPU_COUNTS, clampCount, type CountRange, type StageMode } from './stage'
-import { StageBase } from './StageBase'
+import { BACKGROUND, StageBase } from './StageBase'
 import type { ParticleSettings } from './types'
 
-const BACKGROUND = '#05060b'
 const SPRITE_SIZE = 64
 const FACE_MIX_TAU = 0.25
 

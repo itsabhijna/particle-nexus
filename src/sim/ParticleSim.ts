@@ -14,6 +14,7 @@ import {
   type StorageBufferNode,
 } from 'three/webgpu'
 import {
+  abs,
   cos,
   exp,
   float,
@@ -23,12 +24,16 @@ import {
   length,
   max,
   mix,
+  modelViewMatrix,
+  saturate,
   sin,
   smoothstep,
   uniform,
   uniformArray,
   uv,
+  varying,
   vec3,
+  vec4,
 } from 'three/tsl'
 import { formations } from './formations'
 import { assignFaceSlots, FACE_LANDMARK_COUNT, faceLandmarkToStage } from './formations/face'
@@ -48,11 +53,11 @@ import {
   type Vec3,
 } from './forces'
 import { brightness, DRIFT_ACCEL, phases, scatter, springCoefficients } from './spring'
+import { BOKEH_GAIN, FOCUS_RANGE } from './look'
 import { clampCount, GPU_COUNTS, type CountRange, type StageMode } from './stage'
-import { StageBase } from './StageBase'
+import { BACKGROUND, StageBase } from './StageBase'
 import type { ParticleSettings } from './types'
 
-const BACKGROUND = '#05060b'
 const FACE_MIX_TAU = 0.25
 /** Far enough behind the field that the push term is exactly zero while no wave travels. */
 const IDLE_FRONT = -1000
@@ -106,6 +111,7 @@ export class GpuParticleSim extends StageBase {
     pushFront: uniform(IDLE_FRONT),
     spriteSize: uniform(0.03),
     spriteOpacity: uniform(0.9),
+    focusDepth: uniform(8.7),
   }
   // The uniform array keeps this very array; writing into it is how landmarks reach the shader.
   private readonly faceLandmarkValues = Array.from({ length: FACE_LANDMARK_COUNT }, () => new Vector3())
@@ -176,6 +182,7 @@ export class GpuParticleSim extends StageBase {
     const look = this.spriteLook(field.count)
     u.spriteSize.value = look.size
     u.spriteOpacity.value = look.opacity
+    u.focusDepth.value = this.focusDistance
 
     const liveFace = this.settings.formation === 'face' && this.faceLandmarks !== null
     this.faceMix += ((liveFace ? 1 : 0) - this.faceMix) * (1 - Math.exp(-dt / FACE_MIX_TAU))
@@ -277,11 +284,17 @@ export class GpuParticleSim extends StageBase {
     })().compute(count)
 
     const material = new SpriteNodeMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending })
-    material.positionNode = positions.toAttribute()
-    material.scaleNode = u.spriteSize
+    const centre = positions.toAttribute()
+    material.positionNode = centre
+    // Depth of field: sharp at the stage plane, wider and dimmer away from it in either direction,
+    // with the ink conserved so defocus reads as softness rather than haze.
+    const viewDepth = modelViewMatrix.mul(vec4(centre, 1)).z.negate()
+    const defocus = saturate(abs(viewDepth.sub(u.focusDepth)).div(FOCUS_RANGE))
+    const bokeh = varying(defocus.mul(BOKEH_GAIN).add(1))
+    material.scaleNode = u.spriteSize.mul(bokeh)
     material.colorNode = u.color.mul(seeds.toAttribute().x)
     const radial = length(uv().sub(0.5))
-    material.opacityNode = float(1).sub(smoothstep(0.0, 0.5, radial)).mul(u.spriteOpacity)
+    material.opacityNode = float(1).sub(smoothstep(0.0, 0.5, radial)).mul(u.spriteOpacity).div(bokeh.mul(bokeh))
 
     // Sprites share one static geometry, so give the field its own quad and park the storage
     // buffers on it: disposing a geometry is how the renderer frees the buffers it carries.
