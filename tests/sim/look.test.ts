@@ -15,7 +15,7 @@ describe('spriteLook', () => {
   it('draws the reference count at the reference size and full opacity', () => {
     const look = spriteLook(10_000, RETINA)
     expect(look.fraction).toBeCloseTo(0.0043, 5)
-    expect(look.opacity).toBe(0.9)
+    expect(look.opacity).toBe(0.5)
   })
 
   it('shrinks sprites with count so the ink grows only gently', () => {
@@ -26,7 +26,7 @@ describe('spriteLook', () => {
   it('never shrinks a sprite under 3 device pixels, and dims it to pay for the floor', () => {
     const look = spriteLook(1_000_000, RETINA)
     expect(look.fraction * RETINA).toBeCloseTo(3, 6)
-    expect(look.opacity).toBeLessThan(0.9)
+    expect(look.opacity).toBeLessThan(0.5)
   })
 
   it('puts the same ink on a laptop panel as on a Retina display', () => {

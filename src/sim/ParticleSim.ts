@@ -54,7 +54,7 @@ import {
   type Vec3,
 } from './forces'
 import { brightness, phases, scatter, springCoefficients } from './spring'
-import { BOKEH_GAIN, FOCUS_RANGE } from './look'
+import { BOKEH_GAIN, FOCUS_RANGE, SPRITE_CORE } from './look'
 import { clampCount, GPU_COUNTS, type CountRange, type StageMode } from './stage'
 import { BACKGROUND, StageBase } from './StageBase'
 import type { ParticleSettings } from './types'
@@ -310,7 +310,8 @@ export class GpuParticleSim extends StageBase {
     const seed = seeds.toAttribute()
     material.colorNode = mix(u.color, u.accent, seed.z).mul(seed.x)
     const radial = length(uv().sub(0.5))
-    material.opacityNode = float(1).sub(smoothstep(0.0, 0.5, radial)).mul(u.spriteOpacity).div(bokeh.mul(bokeh))
+    // A solid core with a thin anti-aliased edge: a dot, not a smudge.
+    material.opacityNode = float(1).sub(smoothstep(SPRITE_CORE, 0.5, radial)).mul(u.spriteOpacity).div(bokeh.mul(bokeh))
 
     // Sprites share one static geometry, so give the field its own quad and park the storage
     // buffers on it: disposing a geometry is how the renderer frees the buffers it carries.

@@ -14,10 +14,17 @@ const REFERENCE_FRACTION = 0.0043
 const SIZE_EXPONENT = 0.35
 const MIN_PIXELS = 3
 const MAX_FRACTION = 0.01
-const MAX_OPACITY = 0.9
+const MAX_OPACITY = 0.5
 
 /** A particle breathes by this fraction of its own diameter: visible life, no smearing of structure. */
 export const DRIFT_BREATH = 0.3
+
+/**
+ * Where a sprite's solid core ends, as a fraction of its radius (0.5 is the edge of the quad): inside
+ * it the alpha is 1, outside it falls to 0 at the edge. A solid core reads as a dot; a cone to the
+ * centre reads as a smudge, which is what every picture looked like before this.
+ */
+export const SPRITE_CORE = 0.3
 
 export interface SpriteLook {
   /** Sprite diameter at the stage plane as a fraction of the viewport height. */

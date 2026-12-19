@@ -15,6 +15,7 @@ import { FORMATION_ACCENT, formations, type Shape } from './formations'
 import { accentFor } from './palette'
 import { assignFaceSlots, FACE_LANDMARK_COUNT, faceLandmarkToStage, faceTargets } from './formations/face'
 import type { Vec3 } from './forces'
+import { SPRITE_CORE } from './look'
 import { brightness } from './spring'
 import { CPU_COUNTS, clampCount, type CountRange, type StageMode } from './stage'
 import { BACKGROUND, StageBase } from './StageBase'
@@ -186,8 +187,9 @@ function softDot(): CanvasTexture {
   if (ctx) {
     const half = SPRITE_SIZE / 2
     const gradient = ctx.createRadialGradient(half, half, 0, half, half, half)
+    // The same solid core and thin edge as the GPU sprite.
     gradient.addColorStop(0, 'rgba(255, 255, 255, 1)')
-    gradient.addColorStop(0.3, 'rgba(255, 255, 255, 0.6)')
+    gradient.addColorStop(SPRITE_CORE * 2, 'rgba(255, 255, 255, 1)')
     gradient.addColorStop(1, 'rgba(255, 255, 255, 0)')
     ctx.fillStyle = gradient
     ctx.fillRect(0, 0, SPRITE_SIZE, SPRITE_SIZE)
