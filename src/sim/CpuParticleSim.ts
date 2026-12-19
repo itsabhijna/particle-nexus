@@ -11,7 +11,7 @@ import {
   WebGLRenderer,
 } from 'three'
 import { CpuParticles } from './CpuParticles'
-import { formations, type Shape } from './formations'
+import { FORMATION_ACCENT, formations, type Shape } from './formations'
 import { accentFor } from './palette'
 import { assignFaceSlots, FACE_LANDMARK_COUNT, faceLandmarkToStage, faceTargets } from './formations/face'
 import type { Vec3 } from './forces'
@@ -91,7 +91,7 @@ export class CpuParticleSim extends StageBase {
   /** Vertex colours: the base mixed toward its accent by the formation's tone, times brightness. */
   private paint(field: Field): void {
     const base = new Color(this.settings.baseColor)
-    const accent = accentFor(this.settings.baseColor)
+    const accent = accentFor(this.settings.baseColor, FORMATION_ACCENT[this.settings.formation])
     const { tones } = field.shape
     const colors = field.colors.array as Float32Array
     for (let i = 0; i < field.levels.length; i++) {

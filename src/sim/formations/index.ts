@@ -1,3 +1,4 @@
+import type { AccentMode } from '../palette'
 import type { FormationId } from '../types'
 import { GALAXY_TILT, SATURN_TILT, SUNFLOWER_TILT, type Formation } from './build'
 import { face } from './face'
@@ -44,4 +45,16 @@ export const FORMATION_SPIN: Record<FormationId, FormationSpin> = {
   sunflower: { axis: tiltedForward(SUNFLOWER_TILT), rate: 0.06 },
   swarm: { axis: [0, 1, 0], rate: 0.05 },
   face: { axis: [0, 1, 0], rate: 0 },
+}
+
+/** How each formation's second colour follows from the first: Saturn's rings are a cream of the planet, the rest contrast. */
+export const FORMATION_ACCENT: Record<FormationId, AccentMode> = {
+  saturn: 'tint',
+  galaxy: 'complement',
+  helix: 'complement',
+  tunnel: 'complement',
+  heart: 'complement',
+  sunflower: 'complement',
+  swarm: 'complement',
+  face: 'complement',
 }

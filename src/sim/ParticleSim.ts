@@ -35,7 +35,7 @@ import {
   vec3,
   vec4,
 } from 'three/tsl'
-import { formations } from './formations'
+import { FORMATION_ACCENT, formations } from './formations'
 import { accentFor } from './palette'
 import { assignFaceSlots, FACE_LANDMARK_COUNT, faceLandmarkToStage } from './formations/face'
 import {
@@ -156,11 +156,12 @@ export class GpuParticleSim extends StageBase {
     const seeds = this.field.seeds.value
     for (let i = 0; i < this.field.count; i++) seeds.array[i * 4 + 2] = shape.tones[i]
     seeds.needsUpdate = true
+    this.applyColor(settings.baseColor)
   }
 
   protected applyColor(hex: string): void {
     this.u.color.value.set(hex)
-    this.u.accent.value.copy(accentFor(hex))
+    this.u.accent.value.copy(accentFor(hex, FORMATION_ACCENT[this.settings.formation]))
   }
 
   protected update(dt: number): void {
