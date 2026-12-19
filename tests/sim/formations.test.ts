@@ -18,13 +18,35 @@ describe('formations', () => {
     for (const tone of tones) expect(tone >= 0 && tone <= 1).toBe(true)
   })
 
-  it('paints Saturn\'s rings as a tint of the planet and bands the globe in two tones', () => {
+  it.each(FORMATION_IDS)('%s says per particle whether it turns with the formation', (id) => {
+    const { spins } = formations[id](1000)
+    expect(spins).toHaveLength(1000)
+    for (const spin of spins) expect(spin === 0 || spin === 1).toBe(true)
+  })
+
+  it('paints Saturn\'s rings as a tint of the planet, bands the globe in two tones, and only lets the moons turn', () => {
     expect(FORMATION_ACCENT.saturn).toBe('tint')
-    const { tones } = formations.saturn(2000)
-    const planet = tones.filter((_, i) => i % 100 > 0 && i % 100 < 56)
-    const rings = tones.filter((_, i) => i % 100 >= 56 && i % 100 < 98)
-    expect(new Set(planet).size).toBe(2)
-    expect(Math.min(...rings)).toBeGreaterThan(0.5)
+    const { tones, spins } = formations.saturn(2000)
+    const planet = [...tones.keys()].filter((i) => i % 100 < 56)
+    const rings = [...tones.keys()].filter((i) => i % 100 >= 56 && i % 100 < 98)
+    const moons = [...tones.keys()].filter((i) => i % 100 >= 98)
+    expect(new Set(planet.map((i) => tones[i])).size).toBe(2)
+    expect(Math.min(...rings.map((i) => tones[i]))).toBeGreaterThan(0.5)
+    expect(Math.max(...[...planet, ...rings].map((i) => spins[i]))).toBe(0)
+    expect(Math.min(...moons.map((i) => spins[i]))).toBe(1)
+  })
+
+  it('lights Saturn from one side: the sunward half of the globe holds most of its particles', () => {
+    const { positions } = formations.saturn(5000)
+    let sunward = 0
+    let planet = 0
+    for (let i = 0; i < 5000; i++) {
+      if (i % 100 >= 56) continue
+      planet++
+      // The light comes from (0.45, 0.6, 1): count the particles on that side of the globe.
+      if (positions[i * 3] * 0.45 + positions[i * 3 + 1] * 0.6 + positions[i * 3 + 2] > 0) sunward++
+    }
+    expect(sunward / planet).toBeGreaterThan(0.8)
   })
 
   it.each(FORMATION_IDS)('%s declares how its accent follows from the base colour', (id) => {
