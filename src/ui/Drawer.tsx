@@ -20,6 +20,9 @@ interface Props {
   onStartTracking: () => void
   onStopTracking: () => void
   onHideChrome: () => void
+  customText: string
+  onCustomText: (text: string) => void
+  onCustomImage: (file: File) => void
 }
 
 /** Everything that is set once and left: particle budget, pace, colour, the camera, the interface itself. */
@@ -36,6 +39,9 @@ export function Drawer({
   onStartTracking,
   onStopTracking,
   onHideChrome,
+  customText,
+  onCustomText,
+  onCustomImage,
 }: Props) {
   const update = <K extends keyof ParticleSettings>(key: K, value: ParticleSettings[K]) => onChange({ ...settings, [key]: value })
   const trackingActive = tracking.state === 'starting' || tracking.state === 'running'
@@ -94,6 +100,33 @@ export function Drawer({
             <span />
           </label>
         </div>
+      </div>
+
+      <div className="section" role="group" aria-label="Your shape">
+        <p className="section-title">Your shape</p>
+        <input
+          type="text"
+          className="field"
+          value={customText}
+          placeholder="Type a word"
+          maxLength={24}
+          spellCheck={false}
+          aria-label="Text for the particles to form"
+          onChange={(e) => onCustomText(e.target.value)}
+        />
+        <label className="button ghost file">
+          Use an image
+          <input
+            type="file"
+            accept="image/*"
+            onChange={(e) => {
+              const file = e.target.files?.[0]
+              if (file) onCustomImage(file)
+              e.target.value = ''
+            }}
+          />
+        </label>
+        <p className="note">Or drop an image anywhere on the stage.</p>
       </div>
 
       <div className="section" role="group" aria-label="Camera">

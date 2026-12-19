@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { GestureState } from '../gestures/types'
+import type { Raster } from '../sim/formations'
 import { clampCount, GPU_COUNTS, type ParticleStage } from '../sim/stage'
 import { suggestedCount } from '../sim/look'
 import { DEFAULT_SETTINGS } from '../sim/types'
@@ -11,6 +12,7 @@ import { Drawer } from './Drawer'
 import { FormationStrip } from './FormationStrip'
 import { GestureLegend } from './GestureLegend'
 import { ParticleCanvas } from './ParticleCanvas'
+import { rasterizeImage, rasterizeText } from './raster'
 import { recordFixture } from './recordFixture'
 import { recordGesture } from './recordGesture'
 import { StartScreen } from './StartScreen'
@@ -24,6 +26,8 @@ import { useKey } from './useKey'
 /** Chrome fades after this long without the pointer or keyboard moving. */
 const IDLE_MS = 4000
 const TOAST_MS = 2600
+const DEFAULT_TEXT = 'Nexus'
+const TEXT_DEBOUNCE_MS = 220
 
 export function App() {
   // A small screen starts with fewer particles, so each one still reads as a point.
@@ -38,6 +42,8 @@ export function App() {
   const [debug, setDebug] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
   const [stage, setStage] = useState<ParticleStage | null>(null)
+  const [customText, setCustomText] = useState(DEFAULT_TEXT)
+  const [raster, setRaster] = useState<Raster | null>(null)
   // Development playback (window.particleNexus) stands in for the tracker while it is set.
   const [override, setOverride] = useState<GestureState | null>(null)
   const idle = useIdle(IDLE_MS)
@@ -65,6 +71,36 @@ export function App() {
   useEffect(() => {
     if (trackingRunning) setFaceEnabled(settings.formation === 'face')
   }, [settings.formation, trackingRunning, setFaceEnabled])
+
+  // The custom formation takes whatever picture was made last: typed text, debounced, or a dropped image.
+  const textTimer = useRef(0)
+  const rasterRun = useRef(0)
+  const showRaster = useCallback((make: () => Promise<Raster>) => {
+    const run = ++rasterRun.current
+    make().then(
+      (next) => {
+        if (run !== rasterRun.current) return
+        setRaster(next)
+        setSettings((prev) => (prev.formation === 'custom' ? prev : { ...prev, formation: 'custom' }))
+      },
+      (error: unknown) => console.warn('[shape] could not make the picture', error),
+    )
+  }, [])
+  const onCustomText = useCallback(
+    (text: string) => {
+      setCustomText(text)
+      window.clearTimeout(textTimer.current)
+      textTimer.current = window.setTimeout(() => showRaster(() => rasterizeText(text)), TEXT_DEBOUNCE_MS)
+    },
+    [showRaster],
+  )
+  const onCustomImage = useCallback((file: File) => showRaster(() => rasterizeImage(file)), [showRaster])
+  useEffect(() => () => window.clearTimeout(textTimer.current), [])
+  // Picking the tile before any picture exists shows the default word rather than the empty frame.
+  const customPicked = settings.formation === 'custom'
+  useEffect(() => {
+    if (customPicked && raster === null) showRaster(() => rasterizeText(DEFAULT_TEXT))
+  }, [customPicked, raster, showRaster])
 
   const toastTimer = useRef(0)
   const say = useCallback((message: string) => {
@@ -106,11 +142,23 @@ export function App() {
   const chromeState = !entered ? ' is-start' : chromeHidden ? ' is-hidden' : idle && !drawerOpen ? ' is-idle' : ''
 
   return (
-    <main className={`app${chromeState}`}>
+    <main
+      className={`app${chromeState}`}
+      onDragOver={(e) => {
+        if (e.dataTransfer.types.includes('Files')) e.preventDefault()
+      }}
+      onDrop={(e) => {
+        const file = e.dataTransfer.files[0]
+        if (!file?.type.startsWith('image/')) return
+        e.preventDefault()
+        onCustomImage(file)
+      }}
+    >
       <ParticleCanvas
         settings={settings}
         gesture={gesture}
         faceLandmarks={tracker.result?.face?.landmarks ?? null}
+        raster={raster}
         onStage={onStage}
       />
       <TopBar
@@ -144,6 +192,9 @@ export function App() {
         onStartTracking={tracker.start}
         onStopTracking={tracker.stop}
         onHideChrome={toggleChrome}
+        customText={customText}
+        onCustomText={onCustomText}
+        onCustomImage={onCustomImage}
       />
       {entered ? null : <StartScreen mode={stage?.mode ?? null} onStartCamera={() => enter(true)} onWatch={() => enter(false)} />}
       <DebugOverlay

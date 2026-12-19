@@ -68,6 +68,13 @@ const GLYPHS: Record<FormationId, () => ReactNode> = {
       <path d="M9 15.5c1.8 1.6 4.2 1.6 6 0" />
     </>
   ),
+  custom: () => (
+    <>
+      <rect x="3" y="4.5" width="18" height="15" rx="2.5" />
+      <path d="M6 16l4-5.5 3 3.8 2-2.3L18 16" />
+      <circle cx="15.5" cy="8.5" r="1.3" fill="currentColor" stroke="none" />
+    </>
+  ),
 }
 
 export function FormationGlyph({ id, size = 20 }: { id: FormationId; size?: number }) {
