@@ -10,7 +10,12 @@ import { build, SATURN_TILT, TAU, tiltX, toned, type Formation } from './build'
  */
 const PLANET_RADIUS = 1.25
 const FLATTENING = 0.92
-const BAND_COUNT = 5
+/** Cloud bands pole to pole; every other one is the paler, sparser kind. */
+const BAND_COUNT = 11
+const BAND_TONE = 0.6
+/** The rings' shadow on the globe: a dark belt in the southern hemisphere, in radians of latitude. */
+const SHADOW_LATITUDE: readonly [number, number] = [-0.5, -0.32]
+const SHADOW_DEPTH = 0.3
 const STORM_LATITUDE = 0.35
 const STORM_RADIUS = 0.13
 const RING_THICKNESS = 0.006
@@ -22,16 +27,16 @@ const RINGS: ReadonlyArray<readonly [number, number, number]> = [
   [2.29, 2.36, 0.7], // A ring beyond the Encke gap
   [2.42, 2.45, 0.5], // F ring, a thread
 ]
-/** Each ring's tone, inside out. Mixes of complementary colours grey out, so tones sit near the ends: the B ring in the base, the rest in the accent. */
-const RING_TONES = [1, 0.1, 0.85, 0.85, 1]
+/** The rings are a cream of the planet's colour (the accent, a tint), the C ring a little less pale. */
+const RING_TONES = [0.8, 1, 1, 1, 1]
 const STORM_TONE = 1
 const MOON_TONE = 1
 const MOONS: ReadonlyArray<readonly [number, number]> = [
   [1.99, 0.0], // in the Cassini division
   [2.62, 2.4], // a shepherd outside the F ring
 ]
-const PLANET_SHARE = 44
-const RING_SHARE = 54
+const PLANET_SHARE = 56
+const RING_SHARE = 42
 
 // Rings are sampled by area so a wide ring is not denser than a narrow one of the same weight.
 const ringWeights = RINGS.map(([r0, r1, density]) => density * (r1 * r1 - r0 * r0))
@@ -45,21 +50,26 @@ function ringSample(rand: Rand): readonly [number, number] {
   return [PLANET_RADIUS * Math.sqrt(r0 * r0 + rand() * (r1 * r1 - r0 * r0)), RING_TONES[index]]
 }
 
-/** How crowded the surface is at a latitude: bands around the globe, thinning toward the poles. */
+/** Which cloud band a latitude falls in, counted from the south pole. */
+const bandAt = (latitude: number): number => Math.floor(((latitude + Math.PI / 2) / Math.PI) * BAND_COUNT)
+
+/** How crowded the surface is at a latitude: the paler bands are sparser, the poles thin out, the ring shadow is dark. */
 function surfaceWeight(latitude: number): number {
-  const bands = 0.45 + 0.55 * Math.cos(latitude * BAND_COUNT * 2) ** 2
-  const poles = 0.4 + 0.6 * Math.cos(latitude)
-  return bands * poles
+  const band = bandAt(latitude) % 2 ? 0.7 : 1
+  const poles = 0.45 + 0.55 * Math.cos(latitude)
+  const shadow = latitude > SHADOW_LATITUDE[0] && latitude < SHADOW_LATITUDE[1] ? SHADOW_DEPTH : 1
+  return band * poles * shadow
 }
 
-function planetPoint(rand: Rand): readonly [number, number, number] {
+function planetPoint(rand: Rand): readonly [number, number, number, number] {
   for (;;) {
     const y = 2 * rand() - 1
     const latitude = Math.asin(y)
     if (rand() > surfaceWeight(latitude)) continue
     const ring = Math.sqrt(1 - y * y)
     const theta = rand() * TAU
-    return [PLANET_RADIUS * ring * Math.cos(theta), PLANET_RADIUS * FLATTENING * y, PLANET_RADIUS * ring * Math.sin(theta)]
+    const tone = bandAt(latitude) % 2 ? BAND_TONE : 0
+    return [PLANET_RADIUS * ring * Math.cos(theta), PLANET_RADIUS * FLATTENING * y, PLANET_RADIUS * ring * Math.sin(theta), tone]
   }
 }
 
@@ -74,8 +84,8 @@ export const saturn: Formation = (count) =>
         const ring = Math.cos(lat)
         return toned(tiltX(PLANET_RADIUS * ring * Math.cos(lon), PLANET_RADIUS * FLATTENING * Math.sin(lat), PLANET_RADIUS * ring * Math.sin(lon), SATURN_TILT), STORM_TONE)
       }
-      const [x, y, z] = planetPoint(rand)
-      return tiltX(x, y, z, SATURN_TILT)
+      const [x, y, z, tone] = planetPoint(rand)
+      return toned(tiltX(x, y, z, SATURN_TILT), tone)
     }
     if (slot < PLANET_SHARE + RING_SHARE) {
       // Fine ringlets ripple the two main rings; the gaps between the table's rows stay empty.
@@ -86,6 +96,6 @@ export const saturn: Formation = (count) =>
     }
     const [orbitRadii, phase] = MOONS[slot % MOONS.length]
     const orbit = orbitRadii * PLANET_RADIUS
-    const spread = 0.035
+    const spread = 0.025
     return toned(tiltX(orbit * Math.cos(phase) + gaussian(rand) * spread, gaussian(rand) * spread, orbit * Math.sin(phase) + gaussian(rand) * spread, SATURN_TILT), MOON_TONE)
   })

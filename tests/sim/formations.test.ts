@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FORMATION_SPIN, formations } from '../../src/sim/formations'
+import { FORMATION_ACCENT, FORMATION_SPIN, formations } from '../../src/sim/formations'
 import { FORMATION_IDS } from '../../src/sim/types'
 
 describe('formations', () => {
@@ -18,12 +18,17 @@ describe('formations', () => {
     for (const tone of tones) expect(tone >= 0 && tone <= 1).toBe(true)
   })
 
-  it('colours Saturn\'s rings and moons differently from the planet', () => {
-    const { tones } = formations.saturn(1000)
-    const planet = tones.filter((_, i) => i % 100 > 0 && i % 100 < 44)
-    const rings = tones.filter((_, i) => i % 100 >= 44 && i % 100 < 98)
-    expect(Math.max(...planet)).toBe(0)
-    expect(Math.min(...rings)).toBeGreaterThan(0)
+  it('paints Saturn\'s rings as a tint of the planet and bands the globe in two tones', () => {
+    expect(FORMATION_ACCENT.saturn).toBe('tint')
+    const { tones } = formations.saturn(2000)
+    const planet = tones.filter((_, i) => i % 100 > 0 && i % 100 < 56)
+    const rings = tones.filter((_, i) => i % 100 >= 56 && i % 100 < 98)
+    expect(new Set(planet).size).toBe(2)
+    expect(Math.min(...rings)).toBeGreaterThan(0.5)
+  })
+
+  it.each(FORMATION_IDS)('%s declares how its accent follows from the base colour', (id) => {
+    expect(['complement', 'tint']).toContain(FORMATION_ACCENT[id])
   })
 
   it.each(FORMATION_IDS)('%s spins about a unit axis at a finite rate', (id) => {
