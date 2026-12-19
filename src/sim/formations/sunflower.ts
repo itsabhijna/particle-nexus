@@ -13,7 +13,10 @@ const SEED_SPACING = HEAD_RADIUS / Math.sqrt(SEEDS)
 const PETALS = 21
 const PETAL_BASE = HEAD_RADIUS - 0.12
 const PETAL_TIP = 3.1
-const PETAL_HALF_WIDTH = 0.26
+const PETAL_HALF_WIDTH = 0.22
+/** The back ring peeks out between the front petals: shorter, and with fewer particles. */
+const BACK_RING_REACH = 0.82
+const BACK_RING_SHARE = 0.3
 const HEAD_SHARE = 0.55
 const PETAL_BINS = 64
 /** Below this many particles per petal, most of them trace the outline instead of filling it. */
@@ -41,7 +44,7 @@ export const sunflower: Formation = (count) => {
   const headCount = Math.round(count * HEAD_SHARE)
   // A sparse petal is drawn as its edge, a rich one filled with a crisp edge: the shape holds at 10k and at a million.
   const perPetal = (count - headCount) / (2 * PETALS)
-  const edgeShare = Math.min(0.85, Math.max(0.15, 1 - perPetal / PETAL_FILL_BUDGET))
+  const edgeShare = Math.min(0.85, Math.max(0.4, 1 - perPetal / PETAL_FILL_BUDGET))
   return build(count, (i, rand) => {
     if (i < headCount) {
       // Every seed gets the same number of particles, as a small round cluster.
@@ -54,18 +57,20 @@ export const sunflower: Formation = (count) => {
       const bowl = -0.35 * (r / HEAD_RADIUS) ** 2
       return tiltX(x, y, bowl + gaussian(rand) * 0.01, SUNFLOWER_TILT)
     }
+    // Every block of ten petal particles serves one petal: seven in front, three behind.
     const k = i - headCount
-    const ring = k % 2
-    const petal = Math.floor(k / 2) % PETALS
+    const ring = k % 10 < BACK_RING_SHARE * 10 ? 1 : 0
+    const petal = Math.floor(k / 10) % PETALS
     const angle = ((petal + 0.5 * ring) / PETALS) * Math.PI * 2
     const onEdge = rand() < edgeShare
     const t = onEdge ? rand() : petalLength(rand())
-    const across = (onEdge ? (rand() < 0.5 ? -1 : 1) + gaussian(rand) * 0.03 : rand() * 2 - 1) * petalProfile(t)
-    const along = PETAL_BASE + (PETAL_TIP - PETAL_BASE) * t
+    // The outline is a thin dense line; the fill stays a little inside it so the line stays legible.
+    const across = (onEdge ? (rand() < 0.5 ? -1 : 1) + gaussian(rand) * 0.012 : (rand() * 2 - 1) * 0.9) * petalProfile(t)
+    const along = PETAL_BASE + (PETAL_TIP - PETAL_BASE) * t * (ring ? BACK_RING_REACH : 1)
     const x = along * Math.cos(angle) - across * Math.sin(angle)
     const y = along * Math.sin(angle) + across * Math.cos(angle)
     // Petals lift a little, then lean back; the second ring sits behind the first.
-    const z = 0.18 * t - 0.36 * t * t - 0.14 * ring + gaussian(rand) * 0.01
+    const z = 0.18 * t - 0.36 * t * t - 0.16 * ring + gaussian(rand) * 0.01
     return tiltX(x, y, z, SUNFLOWER_TILT)
   })
 }
