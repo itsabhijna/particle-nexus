@@ -59,10 +59,8 @@ export class CpuParticleSim extends StageBase {
     this.material = new PointsMaterial({
       color: this.settings.baseColor,
       map: this.sprite,
-      size: 0.075,
       sizeAttenuation: true,
       transparent: true,
-      opacity: 0.9,
       blending: AdditiveBlending,
       depthWrite: false,
       vertexColors: true,
@@ -89,6 +87,11 @@ export class CpuParticleSim extends StageBase {
 
   protected update(dt: number): void {
     const field = this.field
+    // PointsMaterial scales a point by half the viewport height over its depth with no tan(fov/2)
+    // in the formula, so the stage-unit size is divided by it to land on the same pixels as a sprite.
+    const look = this.spriteLook(field.sim.count)
+    this.material.size = look.size / Math.tan((this.camera.fov * Math.PI) / 360)
+    this.material.opacity = look.opacity
     const liveFace = this.settings.formation === 'face' && this.faceLandmarks !== null
     this.faceMix += ((liveFace ? 1 : 0) - this.faceMix) * (1 - Math.exp(-dt / FACE_MIX_TAU))
 

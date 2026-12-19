@@ -53,7 +53,6 @@ import { StageBase } from './StageBase'
 import type { ParticleSettings } from './types'
 
 const BACKGROUND = '#05060b'
-const SPRITE_SIZE = 0.075
 const FACE_MIX_TAU = 0.25
 /** Far enough behind the field that the push term is exactly zero while no wave travels. */
 const IDLE_FRONT = -1000
@@ -105,6 +104,8 @@ export class GpuParticleSim extends StageBase {
     midpoint: uniform(new Vector3()),
     drift: uniform(new Vector3()),
     pushFront: uniform(IDLE_FRONT),
+    spriteSize: uniform(0.03),
+    spriteOpacity: uniform(0.9),
   }
   // The uniform array keeps this very array; writing into it is how landmarks reach the shader.
   private readonly faceLandmarkValues = Array.from({ length: FACE_LANDMARK_COUNT }, () => new Vector3())
@@ -171,6 +172,10 @@ export class GpuParticleSim extends StageBase {
     u.midpoint.value.set(inputs.midpoint.x, inputs.midpoint.y, inputs.midpoint.z)
     u.drift.value.set(inputs.drift.x, inputs.drift.y, inputs.drift.z)
     u.pushFront.value = inputs.pushFront ?? IDLE_FRONT
+
+    const look = this.spriteLook(field.count)
+    u.spriteSize.value = look.size
+    u.spriteOpacity.value = look.opacity
 
     const liveFace = this.settings.formation === 'face' && this.faceLandmarks !== null
     this.faceMix += ((liveFace ? 1 : 0) - this.faceMix) * (1 - Math.exp(-dt / FACE_MIX_TAU))
@@ -273,10 +278,10 @@ export class GpuParticleSim extends StageBase {
 
     const material = new SpriteNodeMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending })
     material.positionNode = positions.toAttribute()
-    material.scaleNode = float(SPRITE_SIZE)
+    material.scaleNode = u.spriteSize
     material.colorNode = u.color.mul(seeds.toAttribute().x)
     const radial = length(uv().sub(0.5))
-    material.opacityNode = float(1).sub(smoothstep(0.0, 0.5, radial)).mul(0.9)
+    material.opacityNode = float(1).sub(smoothstep(0.0, 0.5, radial)).mul(u.spriteOpacity)
 
     // Sprites share one static geometry, so give the field its own quad and park the storage
     // buffers on it: disposing a geometry is how the renderer frees the buffers it carries.

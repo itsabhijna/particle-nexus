@@ -1,6 +1,7 @@
 import { Matrix3, Matrix4, PerspectiveCamera, Scene, Vector3, type Camera, type Object3D } from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import type { GestureState } from '../gestures/types'
+import { spriteLook } from './look'
 import type { Landmark } from '../tracking/types'
 import { FORMATION_SPIN } from './formations'
 import { INITIAL_INPUTS, stepSimInputs, type SimInputs, type Viewport } from './gestureUniforms'
@@ -39,6 +40,8 @@ export abstract class StageBase implements ParticleStage {
   protected readonly rotation = new Matrix3()
   private renderer: StageRenderer | null = null
   private observer: ResizeObserver | null = null
+  private readonly pixelRatio = Math.min(window.devicePixelRatio, 2)
+  private drawingBufferHeight = 1
   private gesture: GestureState | null = null
   private spinAngle = 0
   private readonly spinAxis = new Vector3(0, 1, 0)
@@ -72,6 +75,12 @@ export abstract class StageBase implements ParticleStage {
     const distance = this.camera.position.length()
     const height = 2 * distance * Math.tan((this.camera.fov * Math.PI) / 360)
     return { width: height * this.camera.aspect, height }
+  }
+
+  /** One particle's diameter in stage units at the stage plane, and its peak opacity, for `count` particles. */
+  protected spriteLook(count: number): { size: number; opacity: number } {
+    const look = spriteLook(count, this.drawingBufferHeight)
+    return { size: look.fraction * this.viewport.height, opacity: look.opacity }
   }
 
   setSettings(next: ParticleSettings): void {
@@ -112,7 +121,7 @@ export abstract class StageBase implements ParticleStage {
   /** Subclasses call this once their renderer exists. */
   protected attachRenderer(renderer: StageRenderer): void {
     this.renderer = renderer
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+    renderer.setPixelRatio(this.pixelRatio)
     this.observer = new ResizeObserver(() => this.resize())
     this.observer.observe(this.host)
     this.resize()
@@ -159,6 +168,7 @@ export abstract class StageBase implements ParticleStage {
     const height = this.host.clientHeight
     if (width === 0 || height === 0 || !this.renderer) return
     this.renderer.setSize(width, height, false)
+    this.drawingBufferHeight = height * this.pixelRatio
     this.camera.aspect = width / height
     this.camera.updateProjectionMatrix()
   }

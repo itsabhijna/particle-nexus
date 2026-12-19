@@ -298,6 +298,7 @@ Count slider with the stage's range and default; a face tile; the REDUCED MODE b
 | `src/sim/forces.ts` | field constants shared by both stages and the CPU `accelerationAt`. |
 | `src/sim/gestureUniforms.ts` | `SimInputs` and `stepSimInputs(previous, state, viewport, dt)`: gates, hand positions on the stage, drift, push front. |
 | `src/sim/formations/*.ts`, `index.ts`, `face.ts` | one formation per file; registry and spin table; face paths, budgets, slots and target interpolation. |
+| `src/sim/look.ts` | sprite diameter and opacity as a function of particle count and resolution, shared by both stages. |
 | `src/ui/devHooks.ts` | the development-only playback hook. |
 | `tests/sim/*.test.ts` | formations, face budgeting, gesture uniforms, CPU forces. |
 
@@ -438,8 +439,7 @@ Verified here, headless Chromium 141 with SwiftShader:
 
 Not done:
 
-- 60 fps at 500k is not measured. The frame is one dispatch over the count and one instanced draw; the risk is fill rate with additive sprites at 500k, and the first lever if it falls short is `SPRITE_SIZE` in `ParticleSim.ts`, the second the default count.
-- The GPU stage's look (sprite softness, additive colour) was never seen, only its numbers; the fallback's look was, in screenshots.
+- 60 fps at 500k is not measured. The frame is one dispatch over the count and one instanced draw; the risk is fill rate with additive sprites at 500k, and the first lever if it falls short is `MIN_PIXELS` in `look.ts`, the second the default count.
 - Field constants were set by reasoning and the CPU tests, not by hand in front of a camera.
 - In development React StrictMode mounts the canvas twice, so a first GPU stage is created and disposed before the one you see; a one-off cost at load, absent from production builds.
 
@@ -456,3 +456,5 @@ Manual checklist for you, Chrome on the Mac:
 9. Firefox, or Chrome started with `--disable-features=WebGPU`: the badge, 10k default, slider 1k to 20k, gestures still work.
 
 Next: Phase 4, Web Audio driven by `GestureState`, when you say so.
+
+Addendum, 2026-12-19: you opened the preview and the 500k field was a saturated haze with no definition. Cause: every particle was drawn at the size tuned for 10k, so 500k additive sprites clipped to white. `src/sim/look.ts` now sets sprite area to scale with 1/count from the Phase 1 reference (10k particles at 0.43 % of the viewport height), floors the diameter at 2.5 device pixels so sprites never shimmer, and lowers opacity to pay for that floor, never below 0.5 so a lone particle stays visible. Both stages read it; the fallback inverts `PointsMaterial`'s size formula so its points land on the same pixels as the sprites. Checked by reading the GPU frame back at 2880 × 1800 with every particle on its target: 612k saturated pixels before, none after, at 10k, 100k, 500k and 1M; six new tests, 91 in total.
