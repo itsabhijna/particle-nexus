@@ -7,13 +7,14 @@ export { MAX_DT } from './spring'
 export interface StepParams {
   /** Time multiplier: 2 runs the whole field twice as fast. 1 is the reference pace. */
   speed: number
-  /** Amplitude of the organic per-particle drift. 0 makes the motion fully deterministic. */
-  /** Breathing drift acceleration, stage units per second squared. */
+  /** Breathing drift acceleration, stage units per second squared. 0 makes the motion fully deterministic. */
   drift: number
   /** Gesture force fields; omit for a field that only breathes. */
   inputs?: SimInputs
   /** Column-major 3×3 rotation applied to every target, the formation's spin. */
   rotation?: ArrayLike<number>
+  /** Per particle, 0 keeps it out of the rotation; every particle turns when omitted. */
+  spins?: Float32Array
 }
 
 /**
@@ -45,7 +46,7 @@ export class CpuParticles {
     this.targets = targets
   }
 
-  step(rawDt: number, { speed, drift, inputs, rotation }: StepParams): void {
+  step(rawDt: number, { speed, drift, inputs, rotation, spins }: StepParams): void {
     const dt = Math.min(Math.max(rawDt, 0), MAX_DT) * speed
     this.time += dt
     const { pp, pv, vp, vv } = springCoefficients(dt)
@@ -63,7 +64,7 @@ export class CpuParticles {
       let tx = target[j]
       let ty = target[j + 1]
       let tz = target[j + 2]
-      if (r) {
+      if (r && (!spins || spins[i] > 0)) {
         const x = tx
         const y = ty
         const z = tz

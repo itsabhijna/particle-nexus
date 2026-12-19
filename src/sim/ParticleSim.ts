@@ -35,7 +35,7 @@ import {
   vec3,
   vec4,
 } from 'three/tsl'
-import { FORMATION_ACCENT, formations } from './formations'
+import { FORMATION_ACCENT, formations, type Shape } from './formations'
 import { accentFor } from './palette'
 import { assignFaceSlots, FACE_LANDMARK_COUNT, faceLandmarkToStage } from './formations/face'
 import {
@@ -154,7 +154,10 @@ export class GpuParticleSim extends StageBase {
     attribute.array.set(shape.positions)
     attribute.needsUpdate = true
     const seeds = this.field.seeds.value
-    for (let i = 0; i < this.field.count; i++) seeds.array[i * 4 + 2] = shape.tones[i]
+    for (let i = 0; i < this.field.count; i++) {
+      seeds.array[i * 4 + 2] = shape.tones[i]
+      seeds.array[i * 4 + 3] = shape.spins[i]
+    }
     seeds.needsUpdate = true
     this.applyColor(settings.baseColor)
   }
@@ -227,7 +230,7 @@ export class GpuParticleSim extends StageBase {
     const velocities = instancedArray(count, 'vec3')
     const shape = formations[settings.formation](count)
     const targets = instancedArray(shape.positions, 'vec3')
-    const seeds = instancedArray(seedBuffer(count, shape.tones), 'vec4')
+    const seeds = instancedArray(seedBuffer(count, shape), 'vec4')
     const slots = instancedArray(assignFaceSlots(count), 'vec3')
     const faceLandmarks = this.faceLandmarkUniform
 
@@ -244,7 +247,9 @@ export class GpuParticleSim extends StageBase {
       // The typings do not know a uniform-array element is a node; the shader does.
       const landmark = (index: Node) => faceLandmarks.element(index) as unknown as Node<'vec3'>
       const faceTarget = mix(landmark(slot.x.toInt()), landmark(slot.y.toInt()), slot.z)
-      const target = u.rotation.mul(mix(vec3(targets.element(instanceIndex)), faceTarget, u.faceMix))
+      const shaped = mix(vec3(targets.element(instanceIndex)), faceTarget, u.faceMix)
+      // Pinned particles (seed.w = 0) sit still while the rest of the formation turns.
+      const target = mix(shaped, u.rotation.mul(shaped), seed.w)
 
       // Breathing drift, a small velocity nudge the spring damps out again.
       const phase = seed.y
@@ -332,15 +337,16 @@ function quadGeometry(): BufferGeometry {
   return geometry
 }
 
-/** Per particle: brightness, drift phase and the formation's tone, with room for one more value. */
-function seedBuffer(count: number, tones: Float32Array): Float32Array {
+/** Per particle: brightness, drift phase, the formation's tone and whether it turns with the formation. */
+function seedBuffer(count: number, shape: Shape): Float32Array {
   const levels = brightness(count)
   const phase = phases(count)
   const out = new Float32Array(count * 4)
   for (let i = 0; i < count; i++) {
     out[i * 4] = levels[i]
     out[i * 4 + 1] = phase[i]
-    out[i * 4 + 2] = tones[i]
+    out[i * 4 + 2] = shape.tones[i]
+    out[i * 4 + 3] = shape.spins[i]
   }
   return out
 }

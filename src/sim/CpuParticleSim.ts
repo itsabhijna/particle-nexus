@@ -133,7 +133,13 @@ export class CpuParticleSim extends StageBase {
       targets = field.blended
     }
     field.sim.setTargets(targets)
-    field.sim.step(dt, { speed: this.settings.baseSpeed, drift: look.drift, inputs: this.inputs, rotation: this.rotation.elements })
+    field.sim.step(dt, {
+      speed: this.settings.baseSpeed,
+      drift: look.drift,
+      inputs: this.inputs,
+      rotation: this.rotation.elements,
+      spins: field.shape.spins,
+    })
     field.positions.needsUpdate = true
     this.gl.render(this.scene, this.camera)
   }

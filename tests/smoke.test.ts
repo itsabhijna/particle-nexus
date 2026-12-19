@@ -30,3 +30,16 @@ describe('CpuParticles', () => {
     expect(Math.hypot(x, y, z)).toBeLessThan(Math.hypot(1, 2, 3) * 1.5)
   })
 })
+
+describe('pinned particles', () => {
+  it('stay out of the formation spin while the others turn', () => {
+    const targets = new Float32Array([1, 0, 0, 1, 0, 0])
+    const sim = new CpuParticles(2, targets, targets)
+    // A quarter turn about y, column-major.
+    const rotation = [0, 0, -1, 0, 1, 0, 1, 0, 0]
+    for (let s = 0; s < 400; s++) sim.step(1 / 60, { speed: 1, drift: 0, rotation, spins: new Float32Array([1, 0]) })
+    expect(sim.positions[2]).toBeCloseTo(-1, 1)
+    expect(sim.positions[3]).toBeCloseTo(1, 1)
+    expect(sim.positions[5]).toBeCloseTo(0, 1)
+  })
+})
