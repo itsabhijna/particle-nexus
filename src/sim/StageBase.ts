@@ -1,7 +1,8 @@
 import { Fog, Matrix3, Matrix4, PerspectiveCamera, Scene, Vector3, type Camera, type Object3D } from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import type { GestureState } from '../gestures/types'
-import { FOG_FAR_OFFSET, FOG_NEAR_OFFSET, spriteLook } from './look'
+import { DRIFT_BREATH, FOG_FAR_OFFSET, FOG_NEAR_OFFSET, spriteLook } from './look'
+import { driftAccel } from './spring'
 import type { Landmark } from '../tracking/types'
 import { FORMATION_SPIN } from './formations'
 import { INITIAL_INPUTS, stepSimInputs, type SimInputs, type Viewport } from './gestureUniforms'
@@ -87,10 +88,14 @@ export abstract class StageBase implements ParticleStage {
     return this.camera.position.length()
   }
 
-  /** One particle's diameter in stage units at the stage plane, and its peak opacity, for `count` particles. */
-  protected spriteLook(count: number): { size: number; opacity: number } {
+  /**
+   * One particle's diameter in stage units at the stage plane, its peak opacity, and the drift
+   * acceleration that breathes it by a fraction of that diameter, for `count` particles.
+   */
+  protected spriteLook(count: number): { size: number; opacity: number; drift: number } {
     const look = spriteLook(count, this.drawingBufferHeight)
-    return { size: look.fraction * this.viewport.height, opacity: look.opacity }
+    const size = look.fraction * this.viewport.height
+    return { size, opacity: look.opacity, drift: driftAccel(DRIFT_BREATH * size) }
   }
 
   setSettings(next: ParticleSettings): void {

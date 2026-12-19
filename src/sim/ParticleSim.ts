@@ -52,7 +52,7 @@ import {
   SPIRAL_STRENGTH,
   type Vec3,
 } from './forces'
-import { brightness, DRIFT_ACCEL, phases, scatter, springCoefficients } from './spring'
+import { brightness, phases, scatter, springCoefficients } from './spring'
 import { BOKEH_GAIN, FOCUS_RANGE } from './look'
 import { clampCount, GPU_COUNTS, type CountRange, type StageMode } from './stage'
 import { BACKGROUND, StageBase } from './StageBase'
@@ -95,7 +95,7 @@ export class GpuParticleSim extends StageBase {
     dt: uniform(0),
     time: uniform(0),
     spring: uniform(new Vector4()),
-    wander: uniform(DRIFT_ACCEL),
+    breath: uniform(0),
     rotation: uniform(new Matrix3()),
     faceMix: uniform(0),
     color: uniform(new Color('#7cc7ff')),
@@ -182,6 +182,7 @@ export class GpuParticleSim extends StageBase {
     const look = this.spriteLook(field.count)
     u.spriteSize.value = look.size
     u.spriteOpacity.value = look.opacity
+    u.breath.value = look.drift
     u.focusDepth.value = this.focusDistance
 
     const liveFace = this.settings.formation === 'face' && this.faceLandmarks !== null
@@ -238,7 +239,7 @@ export class GpuParticleSim extends StageBase {
 
       // Breathing drift, a small velocity nudge the spring damps out again.
       const phase = seed.y
-      const kick = u.wander.mul(u.dt)
+      const kick = u.breath.mul(u.dt)
       const drift = vec3(
         sin(u.time.mul(1.3).add(phase)),
         sin(u.time.mul(1.7).add(phase.mul(2.1))),

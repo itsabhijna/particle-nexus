@@ -8,7 +8,7 @@ describe('CpuParticles', () => {
   function settleFor(seconds: number, dt: number): Float32Array {
     const sim = new CpuParticles(1, target, origin)
     const steps = Math.round(seconds / dt)
-    for (let s = 0; s < steps; s++) sim.step(dt, { speed: 1, wander: 0 })
+    for (let s = 0; s < steps; s++) sim.step(dt, { speed: 1, drift: 0 })
     return sim.positions
   }
 
@@ -25,7 +25,7 @@ describe('CpuParticles', () => {
 
   it('clamps oversized steps instead of exploding', () => {
     const sim = new CpuParticles(1, target, origin)
-    sim.step(5, { speed: 3, wander: 0 })
+    sim.step(5, { speed: 3, drift: 0 })
     const [x, y, z] = sim.positions
     expect(Math.hypot(x, y, z)).toBeLessThan(Math.hypot(1, 2, 3) * 1.5)
   })

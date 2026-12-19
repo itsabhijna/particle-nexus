@@ -16,6 +16,9 @@ const MIN_PIXELS = 2
 const MAX_FRACTION = 0.01
 const MAX_OPACITY = 0.9
 
+/** A particle breathes by this fraction of its own diameter: visible life, no smearing of structure. */
+export const DRIFT_BREATH = 0.3
+
 export interface SpriteLook {
   /** Sprite diameter at the stage plane as a fraction of the viewport height. */
   fraction: number

@@ -1,6 +1,6 @@
 import { accelerationAt, type Vec3 } from './forces'
 import type { SimInputs } from './gestureUniforms'
-import { DRIFT_ACCEL, MAX_DT, phases, scatter, springCoefficients } from './spring'
+import { MAX_DT, phases, scatter, springCoefficients } from './spring'
 
 export { MAX_DT } from './spring'
 
@@ -8,7 +8,8 @@ export interface StepParams {
   /** Time multiplier: 2 runs the whole field twice as fast. 1 is the reference pace. */
   speed: number
   /** Amplitude of the organic per-particle drift. 0 makes the motion fully deterministic. */
-  wander: number
+  /** Breathing drift acceleration, stage units per second squared. */
+  drift: number
   /** Gesture force fields; omit for a field that only breathes. */
   inputs?: SimInputs
   /** Column-major 3×3 rotation applied to every target, the formation's spin. */
@@ -44,11 +45,11 @@ export class CpuParticles {
     this.targets = targets
   }
 
-  step(rawDt: number, { speed, wander, inputs, rotation }: StepParams): void {
+  step(rawDt: number, { speed, drift, inputs, rotation }: StepParams): void {
     const dt = Math.min(Math.max(rawDt, 0), MAX_DT) * speed
     this.time += dt
     const { pp, pv, vp, vv } = springCoefficients(dt)
-    const kick = wander * DRIFT_ACCEL * dt
+    const kick = drift * dt
     const t = this.time
     const p = this.positions
     const v = this.velocities

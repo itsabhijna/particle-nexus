@@ -5,7 +5,12 @@ export const DAMPING = 3.5 // 1/s, a little under critical so arrivals overshoot
 const ALPHA = DAMPING / 2
 // Damped angular frequency; STIFFNESS > ALPHA² keeps the closed form real (under-damped).
 const OMEGA = Math.sqrt(STIFFNESS - ALPHA * ALPHA)
-export const DRIFT_ACCEL = 0.35 // gentle enough to read as breathing, not shimmer
+/** The breathing drift's middle frequency, rad/s; the three kicks run at 1.1, 1.3 and 1.7. */
+const DRIFT_FREQUENCY = 1.3
+/** The driven spring's gain at that frequency: acceleration per unit of steady-state amplitude. */
+const DRIFT_RESPONSE = Math.hypot(STIFFNESS - DRIFT_FREQUENCY ** 2, DAMPING * DRIFT_FREQUENCY)
+/** The drift acceleration that breathes a particle about `amplitude` units around its target. */
+export const driftAccel = (amplitude: number): number => amplitude * DRIFT_RESPONSE
 export const SCATTER_RADIUS = 7
 
 /** rAF pauses while a tab is hidden; without a cap the first frame back would integrate seconds at once. */
