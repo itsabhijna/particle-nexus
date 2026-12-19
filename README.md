@@ -18,7 +18,7 @@ npm run build      # typecheck + production bundle in dist/
 npm run preview    # serve dist/
 ```
 
-In the app: "Start camera tracking" in the panel, then hold a gesture to move the field. `D` shows the debug overlay, `F` forces the face landmarker (the face formation switches it on by itself), `R` copies the current frame as a hand fixture, `G` copies the last half second as a gesture fixture. In development builds `window.particleNexus.pulse('attract')` plays a gesture into the stage without a camera.
+In the app: the first screen offers "Start with camera" or "Just watch". The bar at the top opens the controls drawer, the strip along the bottom switches formations, the legend on the left lists the five gestures and lights the active one, and the preview at the bottom right shows your hands as the tracker sees them. The interface fades while you are not using it. Keys: `H` hides the interface, `C` toggles the camera preview, `D` the tracking details, `Esc` closes the drawer. For development, `F` forces the face landmarker (the face formation switches it on by itself), `R` copies the current frame as a hand fixture, `G` copies the last half second as a gesture fixture, and `window.particleNexus.pulse('attract')` plays a gesture into the app without a camera.
 
 ## Layout
 
@@ -27,7 +27,7 @@ src/tracking/  camera, MediaPipe HandLandmarker in a Web Worker, raw landmarks o
 src/features/  pure functions: landmarks in, HandInfo out
 src/gestures/  rolling window, five detectors, hysteresis state machine, GestureState out
 src/sim/       particle stages: WebGPU compute sim, CPU fallback, shared spring and force fields, formations
-src/ui/        React shell: control panel, canvas host, debug overlay
+src/ui/        React shell: start screen, top bar, drawer, formation strip, gesture legend, camera preview, debug overlay
 tests/         Vitest with recorded or synthetic landmark fixtures, no camera required
 ```
 

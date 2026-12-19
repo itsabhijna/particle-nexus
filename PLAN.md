@@ -331,7 +331,9 @@ What gets a project like this noticed, in the order it matters:
 
 Timing: items 4 to 8 are Phase 6 as planned. Items 1 to 3 need Phase 3 (the GIF needs the GPU field) and Phase 5 (profiles). Item 7 needs nothing.
 
-## 9. Interface pass (proposal, awaiting your go)
+## 9. Interface pass (built 2026-12-19)
+
+Built as proposed on your go; what was verified and what was not is in the log. The proposal, kept as written:
 
 You asked, after the Phase 3 preview, for an interface better than the AI Studio original. Phase 5 already plans the levers (`ui.chrome` full / minimal / none, a gesture legend, large targets, a start screen for profile selection), so this pass builds the shell those levers will drive, with `full` as today's default. In the order I would build them:
 
@@ -478,3 +480,35 @@ Addendum, 2026-12-19: you opened the preview and the 500k field was a saturated 
 Second note the same day: defined, but flat. With every sprite at the pixel floor the perspective size change was invisible and nothing dimmed with distance, so 500k points read as a texture. Two depth cues now, both constants in `look.ts`: linear fog toward the background from one unit in front of the stage plane to seven behind it, set on the scene so both stages get it for free, and a depth of field in the GPU sprite shader, sharp at the stage plane and up to 2.8 times wider at 3.5 units from it, with the ink conserved so defocus reads as softness rather than haze. The fallback's `PointsMaterial` cannot vary size per point, so it has the fog only. The galaxy, the default formation and a thin disc, also gained a central bulge (one particle in eight) and a thicker inner disc so it has depth to show. Read back again at 500k: galaxy, helix and tunnel all recede, zero saturated pixels.
 
 Third note: you looked on a Windows laptop and it was hazy again. The 0.5 opacity floor I had added for glow undid the ink rule wherever the pixel floor dominates: on a 768-pixel panel a 2.5-pixel sprite is a far larger share of the view than on a Retina display, and the floor put about five times the intended ink on screen, which saturated. Reproduced here at 1366 × 768 (311 saturated pixels, arms washed into one glow). The rule is now resolution-independent by construction: diameter shrinks as count^-0.35 from the reference, so total ink grows only as count^0.3, and opacity pays exactly for whatever a 2-pixel floor adds, with no floor of its own. Tests assert equal ink per count on a laptop panel and a Retina display. Captured both: the same galaxy, properly exposed, on each. Also: the app now starts with about one particle per four device pixels, between 100k and 500k, so a laptop opens at around 260k where single particles still read as points; the slider is unchanged.
+
+### Interlude — 2026-12-19: interface pass
+
+Built from section 9, on your go.
+
+Changed:
+
+- `src/ui/App.tsx` orchestrates the shell: a start screen until you choose "Start with camera" or "Just watch"; chrome (top bar, legend, formation strip, camera preview) that fades after four seconds without pointer or key activity and returns on the next; `H` hides it outright, with a toast saying how to bring it back; `C` toggles the camera preview; `D` the tracking details; `Esc` closes the drawer.
+- `TopBar.tsx`: the controls button, the wordmark, the reduced-mode badge, the formation name as the caption, the camera state and a start or stop button.
+- `Drawer.tsx` replaces `ControlPanel.tsx`: particles, speed, colour, camera with the preview switch, interface with the hide button and the key list, the reduced-mode note.
+- `FormationStrip.tsx`: eight 54-pixel tiles along the bottom, the name on hover, the active one lit.
+- `GestureLegend.tsx`: five cards with glyph, name and the one line that teaches the gesture; the active card lights with its intensity; dormant, with a hint, until the camera runs.
+- `CameraPreview.tsx`: the mirrored video with the hand skeleton drawn on it and a chip naming the current gesture, which pulses when one begins. The video element lives here now and stays mounted while hidden, so the tracker's frame fallback keeps working.
+- `DebugOverlay.tsx` is numbers only, under the top bar, with the phase tag and the developer keys (F, R, G); the picture moved to the preview.
+- `devHooks.ts`: `window.particleNexus` now drives the interface as well as the stage (`setGestureState`, `clear`, `pulse`), so the Phase 6 demo script will light the legend and the chip, not just move particles.
+- New `useIdle.ts`, `Toast.tsx`, `StartScreen.tsx`; `styles.css` rewritten around one glass surface, 200 ms transitions, visible focus rings, `prefers-reduced-motion`.
+
+Verified here, headless Chromium with the fake camera on the WebGL fallback, at 1440 × 900 on a 2× display, 1366 × 768 at 1× and 900 × 640: the start screen over the live field; the stage with chrome; the strip caption on hover; the drawer; the camera running with the preview; a pulsed Attract lighting the legend card and the chip while the field gathers; the debug overlay; the idle fade; hidden chrome with the toast. Under 900 pixels the legend becomes a row of glyphs and the preview hides. No console errors beyond MediaPipe's usual warnings. Lint, typecheck, 93 tests and the build pass.
+
+Not done:
+
+- The preview showed the fake camera's test pattern here; the skeleton over a real hand is yours to check.
+- Nothing reads Phase 5's profile `ui` section yet. Chrome is `full` and the legend always on; the shell is built so `minimal` and `none` become a class on the root.
+- Layouts under 900 pixels are tolerable, not designed.
+
+Checklist for you:
+
+1. Load: the start screen over the live field. "Just watch" brings the chrome. Hold still for four seconds and it fades; move and it returns. `H` hides it with the toast; `H` again.
+2. "Start camera": the preview appears at the bottom right with your skeleton mirrored; the chip reads "show your hands" until it sees them, then "hands found", then the gesture.
+3. One open hand held still: the Attract card lights and its bar fills while the chip pulses "Attract".
+4. The drawer: particles, speed, colour; the preview switch; "Hide the interface".
+5. The strip: hover shows the name; a click changes the formation and the caption in the top bar.
