@@ -4,6 +4,7 @@ import { GALAXY_TILT, SATURN_TILT, SUNFLOWER_TILT, type Formation } from './buil
 import { face } from './face'
 import { galaxy } from './galaxy'
 import { heart } from './heart'
+import { custom } from './raster'
 import { helix } from './helix'
 import { saturn } from './saturn'
 import { sunflower } from './sunflower'
@@ -11,6 +12,7 @@ import { swarm } from './swarm'
 import { tunnel } from './tunnel'
 
 export type { Formation, Shape } from './build'
+export { shapeFromRaster, type Raster } from './raster'
 
 export const formations: Record<FormationId, Formation> = {
   saturn,
@@ -21,6 +23,7 @@ export const formations: Record<FormationId, Formation> = {
   sunflower,
   swarm,
   face,
+  custom,
 }
 
 /** How a formation turns on the stage: a unit axis in formation space and a rate in radians per second. */
@@ -45,6 +48,7 @@ export const FORMATION_SPIN: Record<FormationId, FormationSpin> = {
   sunflower: { axis: tiltedForward(SUNFLOWER_TILT), rate: 0.06 },
   swarm: { axis: [0, 1, 0], rate: 0.05 },
   face: { axis: [0, 1, 0], rate: 0 },
+  custom: { axis: [0, 1, 0], rate: 0 },
 }
 
 /** How each formation's second colour follows from the first: Saturn's rings are a cream of the planet, the rest contrast. */
@@ -57,4 +61,5 @@ export const FORMATION_ACCENT: Record<FormationId, AccentMode> = {
   sunflower: 'complement',
   swarm: 'complement',
   face: 'complement',
+  custom: 'complement',
 }

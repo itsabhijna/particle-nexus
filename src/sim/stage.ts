@@ -1,4 +1,5 @@
 import type { GestureState } from '../gestures/types'
+import type { Raster } from './formations'
 import type { Landmark } from '../tracking/types'
 import type { ParticleSettings } from './types'
 
@@ -26,6 +27,8 @@ export interface ParticleStage {
   setGestureState(state: GestureState): void
   /** Live face landmarks for the face formation, or null when there is no face. */
   setFaceLandmarks(landmarks: Landmark[] | null): void
+  /** The picture the custom formation takes the shape of, or null for its empty frame. */
+  setRaster(raster: Raster | null): void
   start(): void
   dispose(): void
 }

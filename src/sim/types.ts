@@ -1,4 +1,4 @@
-export const FORMATION_IDS = ['saturn', 'galaxy', 'helix', 'tunnel', 'heart', 'sunflower', 'swarm', 'face'] as const
+export const FORMATION_IDS = ['saturn', 'galaxy', 'helix', 'tunnel', 'heart', 'sunflower', 'swarm', 'face', 'custom'] as const
 
 export type FormationId = (typeof FORMATION_IDS)[number]
 

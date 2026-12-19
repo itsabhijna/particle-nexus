@@ -1,6 +1,7 @@
 import { Fog, Matrix3, Matrix4, PerspectiveCamera, Scene, Vector3, type Camera, type Object3D } from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import type { GestureState } from '../gestures/types'
+import { formations, shapeFromRaster, type Raster, type Shape } from './formations'
 import { DRIFT_BREATH, FOG_FAR_OFFSET, FOG_NEAR_OFFSET, spriteLook } from './look'
 import { driftAccel } from './spring'
 import type { Landmark } from '../tracking/types'
@@ -41,6 +42,7 @@ export abstract class StageBase implements ParticleStage {
   protected settings: ParticleSettings
   protected inputs: SimInputs = INITIAL_INPUTS
   protected faceLandmarks: Landmark[] | null = null
+  private raster: Raster | null = null
   /** The formation's spin as a rotation of its targets, so forces and particles stay in world space. */
   protected readonly rotation = new Matrix3()
   private renderer: StageRenderer | null = null
@@ -117,6 +119,20 @@ export abstract class StageBase implements ParticleStage {
 
   setFaceLandmarks(landmarks: Landmark[] | null): void {
     this.faceLandmarks = landmarks
+  }
+
+  setRaster(raster: Raster | null): void {
+    this.raster = raster
+    if (this.settings.formation === 'custom') {
+      this.applyFormation(this.settings)
+      this.resetSpin()
+    }
+  }
+
+  /** The targets for a formation at a count: the custom one takes the picture's shape once there is one. */
+  protected shapeFor(settings: ParticleSettings, count: number): Shape {
+    if (settings.formation === 'custom' && this.raster) return shapeFromRaster(count, this.raster)
+    return formations[settings.formation](count)
   }
 
   start(): void {

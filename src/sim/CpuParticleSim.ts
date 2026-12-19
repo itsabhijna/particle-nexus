@@ -11,7 +11,7 @@ import {
   WebGLRenderer,
 } from 'three'
 import { CpuParticles } from './CpuParticles'
-import { FORMATION_ACCENT, formations, type Shape } from './formations'
+import { FORMATION_ACCENT, type Shape } from './formations'
 import { accentFor } from './palette'
 import { assignFaceSlots, FACE_LANDMARK_COUNT, faceLandmarkToStage, faceTargets } from './formations/face'
 import type { Vec3 } from './forces'
@@ -81,7 +81,7 @@ export class CpuParticleSim extends StageBase {
   }
 
   protected applyFormation(settings: ParticleSettings): void {
-    this.field.shape = formations[settings.formation](this.field.sim.count)
+    this.field.shape = this.shapeFor(settings, this.field.sim.count)
     this.paint(this.field)
   }
 
@@ -153,7 +153,7 @@ export class CpuParticleSim extends StageBase {
 
   private createField(settings: ParticleSettings): Field {
     const count = settings.particleCount
-    const shape = formations[settings.formation](count)
+    const shape = this.shapeFor(settings, count)
     const sim = new CpuParticles(count, shape.positions)
     const positions = new BufferAttribute(sim.positions, 3)
     positions.setUsage(DynamicDrawUsage)

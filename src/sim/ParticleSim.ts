@@ -35,7 +35,7 @@ import {
   vec3,
   vec4,
 } from 'three/tsl'
-import { FORMATION_ACCENT, formations, type Shape } from './formations'
+import { FORMATION_ACCENT, type Shape } from './formations'
 import { accentFor } from './palette'
 import { assignFaceSlots, FACE_LANDMARK_COUNT, faceLandmarkToStage } from './formations/face'
 import {
@@ -149,7 +149,7 @@ export class GpuParticleSim extends StageBase {
     if (!this.field) return
     // Three pads vec3 storage data to vec4 on upload and, on every update, re-pads from the first
     // count × 3 floats of the array, so the packed formation is written there unchanged.
-    const shape = formations[settings.formation](this.field.count)
+    const shape = this.shapeFor(settings, this.field.count)
     const attribute = this.field.targets.value
     attribute.array.set(shape.positions)
     attribute.needsUpdate = true
@@ -228,7 +228,7 @@ export class GpuParticleSim extends StageBase {
     const u = this.u
     const positions = instancedArray(scatter(count), 'vec3')
     const velocities = instancedArray(count, 'vec3')
-    const shape = formations[settings.formation](count)
+    const shape = this.shapeFor(settings, count)
     const targets = instancedArray(shape.positions, 'vec3')
     const seeds = instancedArray(seedBuffer(count, shape), 'vec4')
     const slots = instancedArray(assignFaceSlots(count), 'vec3')
