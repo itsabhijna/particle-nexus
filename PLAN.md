@@ -512,3 +512,7 @@ Checklist for you:
 3. One open hand held still: the Attract card lights and its bar fills while the chip pulses "Attract".
 4. The drawer: particles, speed, colour; the preview switch; "Hide the interface".
 5. The strip: hover shows the name; a click changes the formation and the caption in the top bar.
+
+### Addendum — 2026-12-19: the sunflower
+
+You reported that the sunflower did not look like one. It was Vogel's phyllotaxis alone: at a quarter million particles every seed is far below a pixel, so the head rendered as a uniform disc, and there were no petals. `formations/sunflower.ts` now fixes the structure and lets the particles fill it: a head of 1,200 distinct seed clusters on the golden-angle spiral, so the spiral families show in the gaps between clusters at any count, and two offset rings of 21 petals, each a filled lobe spread evenly over its area with a crisp edge. Below about 1,500 particles per petal most of a petal's particles trace its outline instead, so the shape holds in the 10k fallback as well as at a million. Rendered here at 1366 × 768: 10k and 260k both read as a flower.
