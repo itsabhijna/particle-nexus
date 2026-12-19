@@ -11,7 +11,8 @@ import {
   WebGLRenderer,
 } from 'three'
 import { CpuParticles } from './CpuParticles'
-import { formations } from './formations'
+import { formations, type Shape } from './formations'
+import { accentFor } from './palette'
 import { assignFaceSlots, FACE_LANDMARK_COUNT, faceLandmarkToStage, faceTargets } from './formations/face'
 import type { Vec3 } from './forces'
 import { brightness } from './spring'
@@ -27,8 +28,10 @@ interface Field {
   geometry: BufferGeometry
   positions: BufferAttribute
   points: Points
-  /** The formation's own targets. */
-  shape: Float32Array
+  /** The formation's own targets and tones. */
+  shape: Shape
+  levels: Float32Array
+  colors: BufferAttribute
   /** Blend of shape and live face targets, what the sim actually follows. */
   blended: Float32Array
   faceSlots: Float32Array
@@ -56,7 +59,7 @@ export class CpuParticleSim extends StageBase {
     this.gl.setClearColor(new Color(BACKGROUND))
     this.sprite = softDot()
     this.material = new PointsMaterial({
-      color: this.settings.baseColor,
+      color: '#ffffff',
       map: this.sprite,
       sizeAttenuation: true,
       transparent: true,
@@ -78,10 +81,27 @@ export class CpuParticleSim extends StageBase {
 
   protected applyFormation(settings: ParticleSettings): void {
     this.field.shape = formations[settings.formation](this.field.sim.count)
+    this.paint(this.field)
   }
 
-  protected applyColor(hex: string): void {
-    this.material.color.set(hex)
+  protected applyColor(): void {
+    this.paint(this.field)
+  }
+
+  /** Vertex colours: the base mixed toward its accent by the formation's tone, times brightness. */
+  private paint(field: Field): void {
+    const base = new Color(this.settings.baseColor)
+    const accent = accentFor(this.settings.baseColor)
+    const { tones } = field.shape
+    const colors = field.colors.array as Float32Array
+    for (let i = 0; i < field.levels.length; i++) {
+      const t = tones[i]
+      const level = field.levels[i]
+      colors[i * 3] = (base.r + (accent.r - base.r) * t) * level
+      colors[i * 3 + 1] = (base.g + (accent.g - base.g) * t) * level
+      colors[i * 3 + 2] = (base.b + (accent.b - base.b) * t) * level
+    }
+    field.colors.needsUpdate = true
   }
 
   protected update(dt: number): void {
@@ -94,7 +114,7 @@ export class CpuParticleSim extends StageBase {
     const liveFace = this.settings.formation === 'face' && this.faceLandmarks !== null
     this.faceMix += ((liveFace ? 1 : 0) - this.faceMix) * (1 - Math.exp(-dt / FACE_MIX_TAU))
 
-    let targets = field.shape
+    let targets = field.shape.positions
     if (this.faceMix > 0.001) {
       if (liveFace && this.faceLandmarks) {
         const viewport = this.viewport
@@ -108,7 +128,7 @@ export class CpuParticleSim extends StageBase {
       }
       const mix = this.faceMix
       for (let i = 0; i < field.blended.length; i++) {
-        field.blended[i] = field.shape[i] + (field.faceShape[i] - field.shape[i]) * mix
+        field.blended[i] = field.shape.positions[i] + (field.faceShape[i] - field.shape.positions[i]) * mix
       }
       targets = field.blended
     }
@@ -127,25 +147,27 @@ export class CpuParticleSim extends StageBase {
   private createField(settings: ParticleSettings): Field {
     const count = settings.particleCount
     const shape = formations[settings.formation](count)
-    const sim = new CpuParticles(count, shape)
+    const sim = new CpuParticles(count, shape.positions)
     const positions = new BufferAttribute(sim.positions, 3)
     positions.setUsage(DynamicDrawUsage)
     const geometry = new BufferGeometry()
     geometry.setAttribute('position', positions)
-    const levels = brightness(count)
-    const colors = new Float32Array(count * 3)
-    for (let i = 0; i < count; i++) colors[i * 3] = colors[i * 3 + 1] = colors[i * 3 + 2] = levels[i]
-    geometry.setAttribute('color', new BufferAttribute(colors, 3))
-    return {
+    const colors = new BufferAttribute(new Float32Array(count * 3), 3)
+    geometry.setAttribute('color', colors)
+    const field: Field = {
       sim,
       geometry,
       positions,
       points: new Points(geometry, this.material),
       shape,
+      levels: brightness(count),
+      colors,
       blended: new Float32Array(count * 3),
       faceSlots: assignFaceSlots(count),
       faceShape: new Float32Array(count * 3),
     }
+    this.paint(field)
+    return field
   }
 }
 

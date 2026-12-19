@@ -9,7 +9,7 @@ import { sunflower } from './sunflower'
 import { swarm } from './swarm'
 import { tunnel } from './tunnel'
 
-export type { Formation } from './build'
+export type { Formation, Shape } from './build'
 
 export const formations: Record<FormationId, Formation> = {
   saturn,

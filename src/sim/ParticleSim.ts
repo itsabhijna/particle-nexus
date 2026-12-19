@@ -36,6 +36,7 @@ import {
   vec4,
 } from 'three/tsl'
 import { formations } from './formations'
+import { accentFor } from './palette'
 import { assignFaceSlots, FACE_LANDMARK_COUNT, faceLandmarkToStage } from './formations/face'
 import {
   ATTRACT_RANGE,
@@ -99,6 +100,7 @@ export class GpuParticleSim extends StageBase {
     rotation: uniform(new Matrix3()),
     faceMix: uniform(0),
     color: uniform(new Color('#7cc7ff')),
+    accent: uniform(new Color('#7cc7ff')),
     gateAttract: uniform(0),
     gateQi: uniform(0),
     gateSpiral: uniform(0),
@@ -128,7 +130,7 @@ export class GpuParticleSim extends StageBase {
     const stage = new GpuParticleSim(host, settings)
     await stage.gpu.init()
     stage.attachRenderer(stage.gpu)
-    stage.u.color.value.set(stage.settings.baseColor)
+    stage.applyColor(stage.settings.baseColor)
     stage.field = stage.createField(stage.settings)
     stage.scene.add(stage.field.sprite)
     return stage
@@ -147,13 +149,18 @@ export class GpuParticleSim extends StageBase {
     if (!this.field) return
     // Three pads vec3 storage data to vec4 on upload and, on every update, re-pads from the first
     // count × 3 floats of the array, so the packed formation is written there unchanged.
+    const shape = formations[settings.formation](this.field.count)
     const attribute = this.field.targets.value
-    attribute.array.set(formations[settings.formation](this.field.count))
+    attribute.array.set(shape.positions)
     attribute.needsUpdate = true
+    const seeds = this.field.seeds.value
+    for (let i = 0; i < this.field.count; i++) seeds.array[i * 4 + 2] = shape.tones[i]
+    seeds.needsUpdate = true
   }
 
   protected applyColor(hex: string): void {
     this.u.color.value.set(hex)
+    this.u.accent.value.copy(accentFor(hex))
   }
 
   protected update(dt: number): void {
@@ -217,8 +224,9 @@ export class GpuParticleSim extends StageBase {
     const u = this.u
     const positions = instancedArray(scatter(count), 'vec3')
     const velocities = instancedArray(count, 'vec3')
-    const targets = instancedArray(formations[settings.formation](count), 'vec3')
-    const seeds = instancedArray(seedBuffer(count), 'vec4')
+    const shape = formations[settings.formation](count)
+    const targets = instancedArray(shape.positions, 'vec3')
+    const seeds = instancedArray(seedBuffer(count, shape.tones), 'vec4')
     const slots = instancedArray(assignFaceSlots(count), 'vec3')
     const faceLandmarks = this.faceLandmarkUniform
 
@@ -293,7 +301,8 @@ export class GpuParticleSim extends StageBase {
     const defocus = saturate(abs(viewDepth.sub(u.focusDepth)).div(FOCUS_RANGE))
     const bokeh = varying(defocus.mul(BOKEH_GAIN).add(1))
     material.scaleNode = u.spriteSize.mul(bokeh)
-    material.colorNode = u.color.mul(seeds.toAttribute().x)
+    const seed = seeds.toAttribute()
+    material.colorNode = mix(u.color, u.accent, seed.z).mul(seed.x)
     const radial = length(uv().sub(0.5))
     material.opacityNode = float(1).sub(smoothstep(0.0, 0.5, radial)).mul(u.spriteOpacity).div(bokeh.mul(bokeh))
 
@@ -322,14 +331,15 @@ function quadGeometry(): BufferGeometry {
   return geometry
 }
 
-/** Per particle: brightness and drift phase, with room for two more values. */
-function seedBuffer(count: number): Float32Array {
+/** Per particle: brightness, drift phase and the formation's tone, with room for one more value. */
+function seedBuffer(count: number, tones: Float32Array): Float32Array {
   const levels = brightness(count)
   const phase = phases(count)
   const out = new Float32Array(count * 4)
   for (let i = 0; i < count; i++) {
     out[i * 4] = levels[i]
     out[i * 4 + 1] = phase[i]
+    out[i * 4 + 2] = tones[i]
   }
   return out
 }
