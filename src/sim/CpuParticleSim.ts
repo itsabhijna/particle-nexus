@@ -111,7 +111,7 @@ export class CpuParticleSim extends StageBase {
     // in the formula, so the stage-unit size is divided by it to land on the same pixels as a sprite.
     const look = this.spriteLook(field.sim.count)
     this.material.size = look.size / Math.tan((this.camera.fov * Math.PI) / 360)
-    this.material.opacity = look.opacity
+    this.material.opacity = Math.min(1, look.opacity * this.settings.glow)
     const liveFace = this.settings.formation === 'face' && this.faceLandmarks !== null
     this.faceMix += ((liveFace ? 1 : 0) - this.faceMix) * (1 - Math.exp(-dt / FACE_MIX_TAU))
 

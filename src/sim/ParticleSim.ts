@@ -192,7 +192,7 @@ export class GpuParticleSim extends StageBase {
 
     const look = this.spriteLook(field.count)
     u.spriteSize.value = look.size
-    u.spriteOpacity.value = look.opacity
+    u.spriteOpacity.value = Math.min(1, look.opacity * this.settings.glow)
     u.breath.value = look.drift
     u.focusDepth.value = this.focusDistance
 

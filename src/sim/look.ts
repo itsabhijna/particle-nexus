@@ -33,9 +33,9 @@ export interface SpriteLook {
   opacity: number
 }
 
-/** A starting count for a screen: about one particle per four device pixels, between 100k and 500k. */
-const PIXELS_PER_PARTICLE = 4
-const SUGGESTED_MIN = 100_000
+/** A starting count for a screen: about one particle per ten device pixels, between 60k and 500k, so each still reads as a dot. */
+const PIXELS_PER_PARTICLE = 10
+const SUGGESTED_MIN = 60_000
 const SUGGESTED_MAX = 500_000
 const SUGGESTED_STEP = 10_000
 

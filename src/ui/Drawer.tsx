@@ -69,6 +69,16 @@ export function Drawer({
       />
 
       <Slider
+        label="Glow"
+        value={settings.glow}
+        display={`${settings.glow.toFixed(1)}×`}
+        min={0.4}
+        max={4}
+        step={0.1}
+        onChange={(v) => update('glow', v)}
+      />
+
+      <Slider
         label="Speed"
         value={settings.baseSpeed}
         display={`${settings.baseSpeed.toFixed(1)}×`}

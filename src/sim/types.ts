@@ -7,6 +7,8 @@ export interface ParticleSettings {
   particleCount: number
   /** Multiplies spring stiffness, drift and spin. 1 is the reference pace. */
   baseSpeed: number
+  /** Multiplies every particle's brightness. 1 is the exposure the look rule computes; more clips sooner. */
+  glow: number
   /** CSS hex colour shared by every particle. */
   baseColor: string
   formation: FormationId
@@ -15,6 +17,7 @@ export interface ParticleSettings {
 export const DEFAULT_SETTINGS: ParticleSettings = {
   particleCount: 500_000,
   baseSpeed: 1,
+  glow: 1.6,
   baseColor: '#7cc7ff',
   formation: 'galaxy',
 }

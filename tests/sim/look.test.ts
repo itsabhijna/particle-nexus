@@ -48,12 +48,12 @@ describe('spriteLook', () => {
 })
 
 describe('suggestedCount', () => {
-  it('gives a 1366 × 768 laptop about one particle per four pixels', () => {
-    expect(suggestedCount(1366 * 768)).toBe(260_000)
+  it('gives a 1366 × 768 laptop about one particle per ten pixels', () => {
+    expect(suggestedCount(1366 * 768)).toBe(100_000)
   })
 
-  it('stays within 100k and 500k', () => {
-    expect(suggestedCount(320 * 240)).toBe(100_000)
+  it('stays within 60k and 500k', () => {
+    expect(suggestedCount(320 * 240)).toBe(60_000)
     expect(suggestedCount(2880 * 1800)).toBe(500_000)
   })
 })
