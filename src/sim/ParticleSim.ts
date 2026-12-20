@@ -1,5 +1,6 @@
 import {
   AdditiveBlending,
+  NormalBlending,
   BufferGeometry,
   Color,
   Float32BufferAttribute,
@@ -54,7 +55,7 @@ import {
   type Vec3,
 } from './forces'
 import { brightness, phases, scatter, springCoefficients } from './spring'
-import { BOKEH_GAIN, FOCUS_RANGE, SPRITE_CORE } from './look'
+import { BOKEH_GAIN, CRISP_ALPHA_TEST, FOCUS_RANGE, SPRITE_CORE } from './look'
 import { clampCount, GPU_COUNTS, type CountRange, type StageMode } from './stage'
 import { BACKGROUND, StageBase } from './StageBase'
 import type { ParticleSettings } from './types'
@@ -97,6 +98,8 @@ export class GpuParticleSim extends StageBase {
     time: uniform(0),
     spring: uniform(new Vector4()),
     breath: uniform(0),
+    bokehGain: uniform(BOKEH_GAIN),
+    exposure: uniform(1),
     rotation: uniform(new Matrix3()),
     faceMix: uniform(0),
     color: uniform(new Color('#7cc7ff')),
@@ -162,6 +165,19 @@ export class GpuParticleSim extends StageBase {
     this.applyColor(settings.baseColor)
   }
 
+  protected applyLook(): void {
+    if (this.field) this.styleMaterial(this.field.material)
+  }
+
+  private styleMaterial(material: SpriteNodeMaterial): void {
+    const crisp = this.settings.look === 'crisp'
+    material.transparent = !crisp
+    material.depthWrite = crisp
+    material.blending = crisp ? NormalBlending : AdditiveBlending
+    material.alphaTest = crisp ? CRISP_ALPHA_TEST : 0
+    material.needsUpdate = true
+  }
+
   protected applyColor(hex: string): void {
     this.u.color.value.set(hex)
     this.u.accent.value.copy(accentFor(hex, FORMATION_ACCENT[this.settings.formation]))
@@ -192,7 +208,11 @@ export class GpuParticleSim extends StageBase {
 
     const look = this.spriteLook(field.count)
     u.spriteSize.value = look.size
-    u.spriteOpacity.value = Math.min(1, look.opacity * this.settings.glow)
+    const crisp = this.settings.look === 'crisp'
+    // Crisp: every dot opaque, glow brightens its colour instead; glow: glow scales the light each dot adds.
+    u.spriteOpacity.value = crisp ? 1 : Math.min(1, look.opacity * this.settings.glow)
+    u.exposure.value = crisp ? this.settings.glow / 1.6 : 1
+    u.bokehGain.value = crisp ? 0 : BOKEH_GAIN
     u.breath.value = look.drift
     u.focusDepth.value = this.focusDistance
 
@@ -305,16 +325,17 @@ export class GpuParticleSim extends StageBase {
     // with the ink conserved so defocus reads as softness rather than haze.
     const viewDepth = modelViewMatrix.mul(vec4(centre, 1)).z.negate()
     const defocus = saturate(abs(viewDepth.sub(u.focusDepth)).div(FOCUS_RANGE))
-    const bokeh = varying(defocus.mul(BOKEH_GAIN).add(1))
+    const bokeh = varying(defocus.mul(u.bokehGain).add(1))
     material.scaleNode = u.spriteSize.mul(bokeh)
     const seed = seeds.toAttribute()
-    material.colorNode = mix(u.color, u.accent, seed.z).mul(seed.x)
+    material.colorNode = mix(u.color, u.accent, seed.z).mul(seed.x).mul(u.exposure)
     const radial = length(uv().sub(0.5))
     // A solid core with a thin anti-aliased edge: a dot, not a smudge.
     material.opacityNode = float(1).sub(smoothstep(SPRITE_CORE, 0.5, radial)).mul(u.spriteOpacity).div(bokeh.mul(bokeh))
 
     // Sprites share one static geometry, so give the field its own quad and park the storage
     // buffers on it: disposing a geometry is how the renderer frees the buffers it carries.
+    this.styleMaterial(material)
     const sprite = new Sprite(material)
     sprite.geometry = quadGeometry()
     sprite.geometry.setAttribute('particlePosition', positions.value)

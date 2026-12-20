@@ -26,6 +26,9 @@ export const DRIFT_BREATH = 0.3
  */
 export const SPRITE_CORE = 0.3
 
+/** In the crisp look a dot is cut where its alpha falls below this, leaving a hard-edged disc. */
+export const CRISP_ALPHA_TEST = 0.5
+
 export interface SpriteLook {
   /** Sprite diameter at the stage plane as a fraction of the viewport height. */
   fraction: number

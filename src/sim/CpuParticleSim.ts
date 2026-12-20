@@ -1,5 +1,6 @@
 import {
   AdditiveBlending,
+  NormalBlending,
   BufferAttribute,
   BufferGeometry,
   CanvasTexture,
@@ -15,7 +16,7 @@ import { FORMATION_ACCENT, type Shape } from './formations'
 import { accentFor } from './palette'
 import { assignFaceSlots, FACE_LANDMARK_COUNT, faceLandmarkToStage, faceTargets } from './formations/face'
 import type { Vec3 } from './forces'
-import { SPRITE_CORE } from './look'
+import { CRISP_ALPHA_TEST, SPRITE_CORE } from './look'
 import { brightness } from './spring'
 import { CPU_COUNTS, clampCount, type CountRange, type StageMode } from './stage'
 import { BACKGROUND, StageBase } from './StageBase'
@@ -68,6 +69,7 @@ export class CpuParticleSim extends StageBase {
       depthWrite: false,
       vertexColors: true,
     })
+    this.applyLook()
     this.field = this.createField(this.settings)
     this.scene.add(this.field.points)
     this.attachRenderer(this.gl)
@@ -83,6 +85,15 @@ export class CpuParticleSim extends StageBase {
   protected applyFormation(settings: ParticleSettings): void {
     this.field.shape = this.shapeFor(settings, this.field.sim.count)
     this.paint(this.field)
+  }
+
+  protected applyLook(): void {
+    const crisp = this.settings.look === 'crisp'
+    this.material.transparent = !crisp
+    this.material.depthWrite = crisp
+    this.material.blending = crisp ? NormalBlending : AdditiveBlending
+    this.material.alphaTest = crisp ? CRISP_ALPHA_TEST : 0
+    this.material.needsUpdate = true
   }
 
   protected applyColor(): void {
@@ -111,7 +122,9 @@ export class CpuParticleSim extends StageBase {
     // in the formula, so the stage-unit size is divided by it to land on the same pixels as a sprite.
     const look = this.spriteLook(field.sim.count)
     this.material.size = look.size / Math.tan((this.camera.fov * Math.PI) / 360)
-    this.material.opacity = Math.min(1, look.opacity * this.settings.glow)
+    const crisp = this.settings.look === 'crisp'
+    this.material.opacity = crisp ? 1 : Math.min(1, look.opacity * this.settings.glow)
+    this.material.color.setScalar(crisp ? this.settings.glow / 1.6 : 1)
     const liveFace = this.settings.formation === 'face' && this.faceLandmarks !== null
     this.faceMix += ((liveFace ? 1 : 0) - this.faceMix) * (1 - Math.exp(-dt / FACE_MIX_TAU))
 

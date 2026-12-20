@@ -104,6 +104,7 @@ export abstract class StageBase implements ParticleStage {
     const prev = this.settings
     this.settings = next
     if (next.baseColor !== prev.baseColor) this.applyColor(next.baseColor)
+    if (next.look !== prev.look) this.applyLook()
     if (next.particleCount !== prev.particleCount) {
       this.rebuild(next)
       this.resetSpin()
@@ -163,6 +164,9 @@ export abstract class StageBase implements ParticleStage {
   /** Point the existing particles at a new formation. */
   protected abstract applyFormation(settings: ParticleSettings): void
   protected abstract applyColor(hex: string): void
+
+  /** Switches blending, depth and alpha test for `settings.look`; per-frame values follow in update. */
+  protected abstract applyLook(): void
   /** Advance the particles by dt seconds (already clamped) and draw them. */
   protected abstract update(dt: number): void
   protected abstract disposeParticles(): void

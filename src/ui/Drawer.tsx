@@ -68,8 +68,20 @@ export function Drawer({
         onChange={(v) => update('particleCount', v)}
       />
 
+      <div className="section" role="radiogroup" aria-label="Look">
+        <p className="section-title">Look</p>
+        <div className="segmented">
+          {(['crisp', 'glow'] as const).map((look) => (
+            <label key={look} className="segment">
+              <input type="radio" name="look" value={look} checked={settings.look === look} onChange={() => update('look', look)} />
+              <span>{look === 'crisp' ? 'Crisp' : 'Glow'}</span>
+            </label>
+          ))}
+        </div>
+      </div>
+
       <Slider
-        label="Glow"
+        label={settings.look === 'crisp' ? 'Brightness' : 'Glow'}
         value={settings.glow}
         display={`${settings.glow.toFixed(1)}×`}
         min={0.4}
