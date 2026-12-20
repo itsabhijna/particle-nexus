@@ -11,9 +11,9 @@ const HEIGHT = 5
 const TURNS = 3
 const RUNGS = 30
 const BEADS_PER_STRAND = 30
-const STRAND_WIDTH = 0.03
-const BEAD_RADIUS = 0.055
-const RUNG_WIDTH = 0.022
+const STRAND_WIDTH = 0.016
+const BEAD_RADIUS = 0.04
+const RUNG_WIDTH = 0.013
 /** Half the gap at the centre of a rung, where the two bases meet. */
 const RUNG_GAP = 0.08
 const STRAND_SHARE = 42
