@@ -351,7 +351,9 @@ Not in this pass: audio, profiles, metrics (Phases 4 and 5), mobile layouts (cam
 
 Verification here: every item except the camera preview's live content is visible with the fake camera and fixture playback, so screenshots at 1366 × 768 and 1440 × 900 at two pixel ratios go in the log. If you have screenshots of the AI Studio original, send them before I start: anything you liked there is cheaper to keep than to rediscover.
 
-## 10. Blender-authored shapes (proposed 2026-12-21, waiting for your review)
+## 10. Blender-authored shapes (proposed 2026-12-21)
+
+**Outcome, the same day:** an anatomical heart was built this way and reviewed. You decided Particle Nexus keeps the classic heart, which everyone reads at a glance, so none of the anatomical work is in this repository; it is kept separately. The proposal below stays as a record, and nothing in it is built here.
 
 Goal: better-looking formations. A Blender script builds a mesh, samples its surface and writes a point file; the app loads the points as particle targets. Physics, gestures and tracking are untouched.
 
