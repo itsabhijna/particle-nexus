@@ -1,6 +1,7 @@
 import {
   AdditiveBlending,
   NormalBlending,
+  RenderPipeline,
   BufferGeometry,
   Color,
   Float32BufferAttribute,
@@ -35,7 +36,9 @@ import {
   varying,
   vec3,
   vec4,
+  pass,
 } from 'three/tsl'
+import { bloom } from 'three/addons/tsl/display/BloomNode.js'
 import { FORMATION_ACCENT, type Shape } from './formations'
 import { accentFor, IRIDESCENT, iridescentColors } from './palette'
 import { assignFaceSlots, FACE_LANDMARK_COUNT, faceLandmarkToStage } from './formations/face'
@@ -55,7 +58,7 @@ import {
   type Vec3,
 } from './forces'
 import { brightness, phases, scatter, springCoefficients } from './spring'
-import { BOKEH_GAIN, CRISP_ALPHA_TEST, FOCUS_RANGE, SPRITE_CORE } from './look'
+import { BLOOM, BOKEH_GAIN, CRISP_ALPHA_TEST, FOCUS_RANGE, SPRITE_CORE } from './look'
 import { clampCount, GPU_COUNTS, type CountRange, type StageMode } from './stage'
 import { BACKGROUND, StageBase } from './StageBase'
 import type { ParticleSettings } from './types'
@@ -88,6 +91,9 @@ export class GpuParticleSim extends StageBase {
   readonly mode: StageMode = 'gpu'
   readonly counts: CountRange = GPU_COUNTS
   private readonly gpu: WebGPURenderer
+  // The scene renders crisp, then its bright parts are blurred into a halo on top: dots and glow both.
+  private pipeline: RenderPipeline | null = null
+  private bloomNode: ReturnType<typeof bloom> | null = null
   private field: Field | null = null
   private faceMix = 0
   private readonly scratch: Vec3 = { x: 0, y: 0, z: 0 }
@@ -137,6 +143,10 @@ export class GpuParticleSim extends StageBase {
     const stage = new GpuParticleSim(host, settings)
     await stage.gpu.init()
     stage.attachRenderer(stage.gpu)
+    const scenePass = pass(stage.scene, stage.camera)
+    const halo = bloom(scenePass, BLOOM.strength, BLOOM.radius, BLOOM.threshold)
+    stage.bloomNode = halo
+    stage.pipeline = new RenderPipeline(stage.gpu, scenePass.add(halo))
     stage.applyColor(stage.settings.baseColor)
     stage.field = stage.createField(stage.settings)
     stage.scene.add(stage.field.sprite)
@@ -220,7 +230,7 @@ export class GpuParticleSim extends StageBase {
     const crisp = this.settings.look === 'crisp'
     // Crisp: every dot opaque, glow brightens its colour instead; glow: glow scales the light each dot adds.
     u.spriteOpacity.value = crisp ? 1 : Math.min(1, look.opacity * this.settings.glow)
-    u.exposure.value = crisp ? this.settings.glow / 1.6 : 1
+    u.exposure.value = crisp ? (this.settings.glow / 1.6) * BLOOM.crispLift : 1
     u.bokehGain.value = crisp ? 0 : BOKEH_GAIN
     u.breath.value = look.drift
     u.focusDepth.value = this.focusDistance
@@ -237,10 +247,17 @@ export class GpuParticleSim extends StageBase {
     }
 
     this.gpu.compute(field.update)
-    this.gpu.render(this.scene, this.camera)
+    if (this.pipeline && this.bloomNode) {
+      this.bloomNode.strength.value = this.settings.look === 'crisp' ? BLOOM.strength : BLOOM.glowStrength
+      this.pipeline.render()
+    } else {
+      this.gpu.render(this.scene, this.camera)
+    }
   }
 
   protected disposeParticles(): void {
+    this.pipeline?.dispose()
+    this.pipeline = null
     if (this.field) this.disposeField(this.field)
     this.field = null
   }

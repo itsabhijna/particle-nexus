@@ -2,11 +2,14 @@ import { describe, expect, it } from 'vitest'
 import { accentFor, iridescentColors, iridescentWeights } from '../../src/sim/palette'
 
 describe('iridescent palette', () => {
-  it('gives three colours from one: the base, a neighbour, and the complement', () => {
+  it('gives three colours from one: the base, a neighbour, and a pastel complement', () => {
     const [a, b, c] = iridescentColors('#7cc7ff')
     expect(a.getHexString()).toBe('7cc7ff')
     expect(b.getHexString()).not.toBe(a.getHexString())
-    expect(c.getHexString()).toBe(accentFor('#7cc7ff', 'complement').getHexString())
+    const hsl = (color: typeof c) => color.getHSL({ h: 0, s: 0, l: 0 })
+    const full = hsl(accentFor('#7cc7ff', 'complement'))
+    expect(hsl(c).h).toBeCloseTo(full.h, 2)
+    expect(hsl(c).s).toBeLessThan(full.s)
   })
 
   it('weights stay in 0..1 and vary across space', () => {

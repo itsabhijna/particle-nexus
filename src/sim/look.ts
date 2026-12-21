@@ -69,3 +69,16 @@ export const FOG_FAR_OFFSET = 7
 export const FOCUS_RANGE = 4.5
 /** A fully defocused sprite is (1 + BOKEH_GAIN) times wider, and dimmer by the square of that. */
 export const BOKEH_GAIN = 1.2
+
+/**
+ * The GPU stage's bloom: the scene is drawn crisp, then whatever is bright is blurred into a halo and
+ * added on top, the soft light around a stipple print. Crisp dots are lifted a little so the halo has
+ * something to catch; the glow look already piles up its own light, so it gets less.
+ */
+export const BLOOM = {
+  strength: 0.32,
+  glowStrength: 0.18,
+  radius: 0.18,
+  threshold: 0.3,
+  crispLift: 1.1,
+} as const

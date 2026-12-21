@@ -30,8 +30,10 @@ export function iridescentColors(hex: string): readonly [Color, Color, Color] {
   const hsl = { h: 0, s: 0, l: 0 }
   const base = new Color(hex)
   base.getHSL(hsl)
-  const neighbour = new Color().setHSL((hsl.h + NEIGHBOUR_HUE_SHIFT) % 1, hsl.s, Math.min(1, hsl.l * 1.05))
-  return [base, neighbour, accentFor(hex, 'complement')]
+  const neighbour = new Color().setHSL((hsl.h + NEIGHBOUR_HUE_SHIFT) % 1, hsl.s * 0.9, Math.min(1, hsl.l * 1.08))
+  // A pastel complement, closer to cream than to orange: an accent that glows rather than shouts.
+  const complement = new Color().setHSL((hsl.h + 0.5) % 1, hsl.s * 0.75, Math.min(0.9, hsl.l + (1 - hsl.l) * 0.25))
+  return [base, neighbour, complement]
 }
 
 /** Field frequencies and drift, shared by the shader and the CPU so both stages paint the same. */
