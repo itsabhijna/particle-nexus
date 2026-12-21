@@ -1,6 +1,6 @@
 # Particle Nexus — plan
 
-_Last updated: Phase 0, 2026-09-12. The phase log is at the bottom._
+_Last updated: 2026-12-21, section 10 proposed. The phase log is at the bottom._
 
 ## Where things stand
 
@@ -351,7 +351,74 @@ Not in this pass: audio, profiles, metrics (Phases 4 and 5), mobile layouts (cam
 
 Verification here: every item except the camera preview's live content is visible with the fake camera and fixture playback, so screenshots at 1366 × 768 and 1440 × 900 at two pixel ratios go in the log. If you have screenshots of the AI Studio original, send them before I start: anything you liked there is cheaper to keep than to rediscover.
 
-## 10. Phase log
+## 10. Blender-authored shapes (proposed 2026-12-21, waiting for your review)
+
+Goal: better-looking formations. A Blender script builds a mesh, samples its surface and writes a point file; the app loads the points as particle targets. Physics, gestures and tracking are untouched.
+
+### What limits the look now
+
+- Particles are unlit. A more detailed mesh on its own only gives a more detailed outline. Depth has to be baked into each point: a fixed light, ambient occlusion, extra points along creases. That baking is what Blender is for.
+- The default iridescent palette replaces every formation's tones, so Saturn's cream rings and the DNA's two-colour base pairs only show with a solid swatch. Brightness and density are what survive it, so a point file carries a `shade` per point that multiplies brightness under both palettes.
+
+### Which shapes gain
+
+| Shape | Expected gain | What Blender adds |
+|---|---|---|
+| Heart | large | a true 3D surface in place of a flat outline pillowed in depth, lit and occluded |
+| DNA | medium | B-DNA geometry (about 10.5 base pairs a turn; today's strands sit exactly opposite, real ones leave a wide and a narrow groove), atoms and flat base plates that occlude each other |
+| Saturn | small | it already computes its sun, both shadows, ring divisions and moons exactly; only finer cloud bands to gain, so not proposed now |
+
+### Pipeline
+
+```
+scripts/blender/<shape>.py   builds the mesh in code, no .blend file
+scripts/blender/export.py    samples, bakes, writes
+  → public/shapes/<shape>.bin        committed
+    → src/sim/formations/points.ts   decodes to a Shape
+      → StageBase.shapeFor           both stages
+```
+
+Run by hand, only when a shape changes:
+
+```
+& "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --factory-startup --python-exit-code 1 --python scripts\blender\heart.py
+```
+
+Meshes written in code are reproducible and reviewable as diffs. The point files are committed, so running or building the app never needs Blender.
+
+### Point file
+
+A short header (magic, version, count), then 200,000 points of 8 bytes: x, y, z as int16 over ±6 stage units, tone as uint8 (top bit: pinned, does not spin), shade as uint8.
+
+Points are written in a low-discrepancy order, so any first n of them still cover the whole surface evenly. The app takes the first n; above 200,000 it reuses them with a jitter of about one point spacing. One file serves every count from 1k to 1M.
+
+### App changes
+
+- `points.ts`: pure `decodePoints(buffer)` and `shapeFromPoints(count, set)`; tests read the committed file from disk.
+- `Shape` gains `shades`; both stages multiply it into particle brightness. Procedural formations return 1.
+- A file is fetched the first time its shape is picked, then cached. Until it arrives the particles hold their current shape, then morph. A failed fetch logs a warning and they stay put.
+- The commit that switches the heart to the file also deletes `heart.ts` (rule 3).
+
+### Measured on your laptop
+
+A throwaway script, not in the repo, in headless Blender 5.3.1 with an implicit 3D heart of 82k triangles: mesh 2.4 s, 200k samples 0.1 s, occlusion at 16 rays a point 9.2 s, file 1.6 MB (1.28 MB gzipped). Chrome on this laptop shows no REDUCED MODE badge, so the GPU stage is the one you see.
+
+### Order of work, one commit each
+
+1. Exporter and heart script, with `heart.bin`.
+2. Decoder and its tests.
+3. `shades` in both stages.
+4. Heart switched to the file and `heart.ts` removed; before and after screenshots in iridescent and in a solid swatch.
+5. Stop for your look. DNA follows only if the heart is clearly better.
+
+### Your calls
+
+- Heart: stylised (proposed, scriptable) or anatomical (needs a sculpted or CC0 model).
+- Keep iridescent over the new shapes (proposed) or let them show their own tones.
+
+Not verified: how baked shading reads as particles. Step 4 is where that is judged.
+
+## 11. Phase log
 
 ### Phase 0 — 2026-09-12
 
