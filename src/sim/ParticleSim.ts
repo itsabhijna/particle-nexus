@@ -37,7 +37,7 @@ import {
   vec4,
 } from 'three/tsl'
 import { FORMATION_ACCENT, type Shape } from './formations'
-import { accentFor } from './palette'
+import { accentFor, IRIDESCENT, iridescentColors } from './palette'
 import { assignFaceSlots, FACE_LANDMARK_COUNT, faceLandmarkToStage } from './formations/face'
 import {
   ATTRACT_RANGE,
@@ -104,6 +104,10 @@ export class GpuParticleSim extends StageBase {
     faceMix: uniform(0),
     color: uniform(new Color('#7cc7ff')),
     accent: uniform(new Color('#7cc7ff')),
+    iridescent: uniform(1),
+    iriA: uniform(new Color('#7cc7ff')),
+    iriB: uniform(new Color('#7cc7ff')),
+    iriC: uniform(new Color('#7cc7ff')),
     gateAttract: uniform(0),
     gateQi: uniform(0),
     gateSpiral: uniform(0),
@@ -181,6 +185,11 @@ export class GpuParticleSim extends StageBase {
   protected applyColor(hex: string): void {
     this.u.color.value.set(hex)
     this.u.accent.value.copy(accentFor(hex, FORMATION_ACCENT[this.settings.formation]))
+    const [a, b, c] = iridescentColors(hex)
+    this.u.iriA.value.copy(a)
+    this.u.iriB.value.copy(b)
+    this.u.iriC.value.copy(c)
+    this.u.iridescent.value = this.settings.palette === 'iridescent' ? 1 : 0
   }
 
   protected update(dt: number): void {
@@ -328,7 +337,14 @@ export class GpuParticleSim extends StageBase {
     const bokeh = varying(defocus.mul(u.bokehGain).add(1))
     material.scaleNode = u.spriteSize.mul(bokeh)
     const seed = seeds.toAttribute()
-    material.colorNode = mix(u.color, u.accent, seed.z).mul(seed.x).mul(u.exposure)
+    // The formation's two tones, or one colour field flowing across the whole shape (palette.ts mirrors it).
+    const toned = mix(u.color, u.accent, seed.z)
+    const [ax, ay, az, at] = IRIDESCENT.a
+    const [bx, by, bz, bt, bp] = IRIDESCENT.b
+    const g1 = sin(centre.x.mul(ax).add(centre.y.mul(ay)).add(centre.z.mul(az)).add(u.time.mul(at))).mul(0.5).add(0.5)
+    const g2 = smoothstep(IRIDESCENT.accentFrom, IRIDESCENT.accentTo, sin(centre.x.mul(bx).add(centre.y.mul(by)).add(centre.z.mul(bz)).add(u.time.mul(bt)).add(bp)).mul(0.5).add(0.5))
+    const flowing = mix(mix(u.iriA, u.iriB, g1), u.iriC, g2)
+    material.colorNode = mix(toned, flowing, u.iridescent).mul(seed.x).mul(u.exposure)
     const radial = length(uv().sub(0.5))
     // A solid core with a thin anti-aliased edge: a dot, not a smudge.
     material.opacityNode = float(1).sub(smoothstep(SPRITE_CORE, 0.5, radial)).mul(u.spriteOpacity).div(bokeh.mul(bokeh))

@@ -2,7 +2,7 @@ import { Fog, Matrix3, Matrix4, PerspectiveCamera, Scene, Vector3, type Camera, 
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import type { GestureState } from '../gestures/types'
 import { formations, shapeFromRaster, type Raster, type Shape } from './formations'
-import { DRIFT_BREATH, FOG_FAR_OFFSET, FOG_NEAR_OFFSET, spriteLook } from './look'
+import { CRISP_MIN_PIXELS, DRIFT_BREATH, FOG_FAR_OFFSET, FOG_NEAR_OFFSET, spriteLook } from './look'
 import { driftAccel } from './spring'
 import type { Landmark } from '../tracking/types'
 import { FORMATION_SPIN } from './formations'
@@ -95,7 +95,7 @@ export abstract class StageBase implements ParticleStage {
    * acceleration that breathes it by a fraction of that diameter, for `count` particles.
    */
   protected spriteLook(count: number): { size: number; opacity: number; drift: number } {
-    const look = spriteLook(count, this.drawingBufferHeight)
+    const look = this.settings.look === 'crisp' ? spriteLook(count, this.drawingBufferHeight, CRISP_MIN_PIXELS) : spriteLook(count, this.drawingBufferHeight)
     const size = look.fraction * this.viewport.height
     return { size, opacity: look.opacity, drift: driftAccel(DRIFT_BREATH * size) }
   }
@@ -103,7 +103,7 @@ export abstract class StageBase implements ParticleStage {
   setSettings(next: ParticleSettings): void {
     const prev = this.settings
     this.settings = next
-    if (next.baseColor !== prev.baseColor) this.applyColor(next.baseColor)
+    if (next.baseColor !== prev.baseColor || next.palette !== prev.palette) this.applyColor(next.baseColor)
     if (next.look !== prev.look) this.applyLook()
     if (next.particleCount !== prev.particleCount) {
       this.rebuild(next)

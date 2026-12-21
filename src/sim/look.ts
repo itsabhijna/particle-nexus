@@ -47,9 +47,12 @@ export function suggestedCount(devicePixels: number): number {
   return Math.min(SUGGESTED_MAX, Math.max(SUGGESTED_MIN, raw))
 }
 
-export function spriteLook(count: number, drawingBufferHeight: number): SpriteLook {
+/** Opaque dots never pile up, so the crisp look can draw them finer: fine stipple, not blobs. */
+export const CRISP_MIN_PIXELS = 2
+
+export function spriteLook(count: number, drawingBufferHeight: number, minPixels: number = MIN_PIXELS): SpriteLook {
   const budget = Math.min(MAX_FRACTION, REFERENCE_FRACTION * (REFERENCE_COUNT / count) ** SIZE_EXPONENT)
-  const fraction = Math.max(budget, MIN_PIXELS / drawingBufferHeight)
+  const fraction = Math.max(budget, minPixels / drawingBufferHeight)
   const opacity = Math.min(MAX_OPACITY, MAX_OPACITY * (budget / fraction) ** 2)
   return { fraction, opacity }
 }

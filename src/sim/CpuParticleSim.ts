@@ -13,7 +13,7 @@ import {
 } from 'three'
 import { CpuParticles } from './CpuParticles'
 import { FORMATION_ACCENT, type Shape } from './formations'
-import { accentFor } from './palette'
+import { accentFor, iridescentColors, iridescentWeights } from './palette'
 import { assignFaceSlots, FACE_LANDMARK_COUNT, faceLandmarkToStage, faceTargets } from './formations/face'
 import type { Vec3 } from './forces'
 import { CRISP_ALPHA_TEST, SPRITE_CORE } from './look'
@@ -102,6 +102,10 @@ export class CpuParticleSim extends StageBase {
 
   /** Vertex colours: the base mixed toward its accent by the formation's tone, times brightness. */
   private paint(field: Field): void {
+    if (this.settings.palette === 'iridescent') {
+      this.paintIridescent(field)
+      return
+    }
     const base = new Color(this.settings.baseColor)
     const accent = accentFor(this.settings.baseColor, FORMATION_ACCENT[this.settings.formation])
     const { tones } = field.shape
@@ -116,8 +120,30 @@ export class CpuParticleSim extends StageBase {
     field.colors.needsUpdate = true
   }
 
+  private paintTime = 0
+
+  /** The same colour field as the GPU shader, from each particle's current position. */
+  private paintIridescent(field: Field): void {
+    const [a, b, c] = iridescentColors(this.settings.baseColor)
+    const p = field.sim.positions
+    const colors = field.colors.array as Float32Array
+    for (let i = 0; i < field.levels.length; i++) {
+      const [g1, g2] = iridescentWeights(p[i * 3], p[i * 3 + 1], p[i * 3 + 2], this.paintTime)
+      const level = field.levels[i]
+      const r = a.r + (b.r - a.r) * g1
+      const g = a.g + (b.g - a.g) * g1
+      const bl = a.b + (b.b - a.b) * g1
+      colors[i * 3] = (r + (c.r - r) * g2) * level
+      colors[i * 3 + 1] = (g + (c.g - g) * g2) * level
+      colors[i * 3 + 2] = (bl + (c.b - bl) * g2) * level
+    }
+    field.colors.needsUpdate = true
+  }
+
   protected update(dt: number): void {
     const field = this.field
+    this.paintTime += dt * this.settings.baseSpeed
+    if (this.settings.palette === 'iridescent') this.paintIridescent(field)
     // PointsMaterial scales a point by half the viewport height over its depth with no tan(fov/2)
     // in the formula, so the stage-unit size is divided by it to land on the same pixels as a sprite.
     const look = this.spriteLook(field.sim.count)

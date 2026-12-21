@@ -9,6 +9,9 @@ export type FormationId = (typeof FORMATION_IDS)[number]
  */
 export type Look = 'crisp' | 'glow'
 
+/** `iridescent`: colour flows across the shape as one field. `tones`: the formation's own two colours. */
+export type Palette = 'iridescent' | 'tones'
+
 export interface ParticleSettings {
   /** Changing this reallocates every buffer, so the UI steps it coarsely. The stage clamps it to its range. */
   particleCount: number
@@ -17,6 +20,7 @@ export interface ParticleSettings {
   /** Multiplies every particle's brightness. 1 is the exposure the look rule computes; more clips sooner. */
   glow: number
   look: Look
+  palette: Palette
   /** CSS hex colour shared by every particle. */
   baseColor: string
   formation: FormationId
@@ -27,6 +31,7 @@ export const DEFAULT_SETTINGS: ParticleSettings = {
   baseSpeed: 1,
   glow: 1.6,
   look: 'crisp',
+  palette: 'iridescent',
   baseColor: '#7cc7ff',
   formation: 'galaxy',
 }
