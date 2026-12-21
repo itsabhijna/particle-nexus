@@ -13,14 +13,14 @@ describe('shapeFromRaster', () => {
     const shape = shapeFromRaster(2000, square())
     expect(shape.positions).toHaveLength(6000)
     // The lit square is 10 × 10 pixels; cropped, it fills the 4.4-unit height, centred on the stage.
-    // Edge particles sit on the pixel ring just outside it, one pixel of 0.44 units further out.
+    // Edge particles sit on the pixel ring just outside it, and the dust a little past that.
     let maxX = -Infinity
     let maxY = -Infinity
     for (let i = 0; i < 2000; i++) {
       const x = shape.positions[i * 3]
       const y = shape.positions[i * 3 + 1]
-      expect(Math.abs(x)).toBeLessThan(2.7)
-      expect(Math.abs(y)).toBeLessThan(2.7)
+      expect(Math.abs(x)).toBeLessThan(3.6)
+      expect(Math.abs(y)).toBeLessThan(3.6)
       maxX = Math.max(maxX, x)
       maxY = Math.max(maxY, y)
     }
@@ -28,11 +28,10 @@ describe('shapeFromRaster', () => {
     expect(maxY).toBeGreaterThan(1.9)
   })
 
-  it('traces edges in the accent and fills in the base', () => {
+  it('fills mostly in the base, with a thin edge in the accent', () => {
     const { tones, spins } = shapeFromRaster(1000, square())
     const edges = tones.filter((t) => t === 1).length
-    expect(edges).toBeGreaterThan(200)
-    expect(edges).toBeLessThan(400)
+    expect(edges).toBe(100)
     expect(tones.every((t) => t === 0 || t === 1)).toBe(true)
     expect(spins.every((s) => s === 1)).toBe(true)
   })

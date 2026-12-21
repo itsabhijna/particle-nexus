@@ -17,7 +17,10 @@ const MAX_HEIGHT = 4.4
 /** How far bright pixels stand forward of dark ones. */
 const RELIEF = 0.3
 /** Share of the particles that trace edges rather than fill; edges take the accent. */
-const EDGE_SHARE = 3
+const EDGE_SHARE = 1
+/** Per hundred particles, how many dust the space just past the edges, the scatter around a stipple print. */
+const DUST_SHARE = 3
+const DUST_SPREAD = 0.09
 const GAMMA = 1.3
 /** Below this a pixel counts as background when the picture is cropped to its subject. */
 const LIT = 0.06
@@ -92,13 +95,17 @@ export function shapeFromRaster(count: number, raster: Raster): Shape {
   const spins = new Float32Array(count).fill(1)
   const rand = mulberry32(SEED)
   for (let i = 0; i < count; i++) {
-    const onEdge = edgeTotal > 0 && i % 10 < EDGE_SHARE
-    const pixel = onEdge ? search(edgeCdf, rand() * edgeTotal) : search(fillCdf, rand() * fillTotal)
+    const slot = i % 100
+    const onEdge = edgeTotal > 0 && slot < EDGE_SHARE * 10
+    const dust = edgeTotal > 0 && !onEdge && slot < EDGE_SHARE * 10 + DUST_SHARE
+    const pixel = onEdge || dust ? search(edgeCdf, rand() * edgeTotal) : search(fillCdf, rand() * fillTotal)
     const px = pixel % width
     const py = (pixel - px) / width
-    positions[i * 3] = left + (px + rand()) * scale
-    positions[i * 3 + 1] = top - (py + rand()) * scale
-    positions[i * 3 + 2] = onEdge ? gaussian(rand) * 0.015 : (values[pixel] - 0.5) * RELIEF + gaussian(rand) * 0.02
+    const spread = dust ? Math.abs(gaussian(rand)) * DUST_SPREAD + scale : 0
+    const angle = rand() * Math.PI * 2
+    positions[i * 3] = left + (px + rand()) * scale + Math.cos(angle) * spread
+    positions[i * 3 + 1] = top - (py + rand()) * scale + Math.sin(angle) * spread
+    positions[i * 3 + 2] = onEdge || dust ? gaussian(rand) * 0.015 : (values[pixel] - 0.5) * RELIEF + gaussian(rand) * 0.02
     tones[i] = onEdge ? 1 : 0
   }
   return { positions, tones, spins }

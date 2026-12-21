@@ -8,7 +8,9 @@ import type { Raster } from '../sim/formations'
 const TEXT_WIDTH = 1024
 const TEXT_HEIGHT = 480
 const IMAGE_LONG_SIDE = 420
-const FONT = '"Instrument Serif", Georgia, serif'
+// A heavy sans: thick strokes hold enough dots to read as solid letters; a thin serif only gives outlines.
+const FONT = '"Segoe UI", "Helvetica Neue", Arial, "Liberation Sans", "DejaVu Sans", system-ui, sans-serif'
+const WEIGHT = 900
 
 function rasterOf(canvas: HTMLCanvasElement, luminance: (r: number, g: number, b: number, a: number) => number): Raster {
   const ctx = canvas.getContext('2d')
@@ -23,20 +25,20 @@ function rasterOf(canvas: HTMLCanvasElement, luminance: (r: number, g: number, b
 /** Text in the display face, as large as fits on one line. */
 export async function rasterizeText(text: string): Promise<Raster> {
   const trimmed = text.trim() || 'Nexus'
-  await document.fonts.load(`300px ${FONT}`).catch(() => undefined)
+  await document.fonts.load(`${WEIGHT} 300px ${FONT}`).catch(() => undefined)
   const canvas = document.createElement('canvas')
   canvas.width = TEXT_WIDTH
   canvas.height = TEXT_HEIGHT
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('2D canvas unavailable')
   let size = 320
-  ctx.font = `${size}px ${FONT}`
+  ctx.font = `${WEIGHT} ${size}px ${FONT}`
   const measured = ctx.measureText(trimmed).width
   if (measured > TEXT_WIDTH * 0.92) size = Math.floor((size * TEXT_WIDTH * 0.92) / measured)
   ctx.fillStyle = '#000'
   ctx.fillRect(0, 0, TEXT_WIDTH, TEXT_HEIGHT)
   ctx.fillStyle = '#fff'
-  ctx.font = `${size}px ${FONT}`
+  ctx.font = `${WEIGHT} ${size}px ${FONT}`
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.fillText(trimmed, TEXT_WIDTH / 2, TEXT_HEIGHT / 2 + size * 0.04)

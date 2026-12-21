@@ -894,6 +894,14 @@ kbd {
   color: var(--text);
 }
 
+.swatch-iridescent {
+  color: #9fd8ff;
+}
+
+.swatch-iridescent > span {
+  background: linear-gradient(135deg, #7cc7ff 10%, #b7a4ff 45%, #ffd27c 85%);
+}
+
 .swatch-custom > span {
   background: conic-gradient(from 90deg, #ff7ca8, #fff08a, #7cffc4, #7cc7ff, #c8a4ff, #ff7ca8);
 }

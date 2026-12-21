@@ -46,6 +46,7 @@ export function Drawer({
   const update = <K extends keyof ParticleSettings>(key: K, value: ParticleSettings[K]) => onChange({ ...settings, [key]: value })
   const trackingActive = tracking.state === 'starting' || tracking.state === 'running'
   const customColour = !PRESET_COLOURS.includes(settings.baseColor.toLowerCase())
+  const iridescent = settings.palette === 'iridescent'
 
   return (
     <aside className={`drawer${open ? ' is-open' : ''}`} aria-label="Controls" aria-hidden={!open} inert={!open}>
@@ -102,23 +103,27 @@ export function Drawer({
 
       <div className="section" role="group" aria-label="Colour">
         <p className="section-title">
-          Colour <span className="section-value">{settings.baseColor}</span>
+          Colour <span className="section-value">{iridescent ? 'iridescent' : settings.baseColor}</span>
         </p>
         <div className="swatches">
+          <label className="swatch swatch-iridescent" title="Iridescent: colour flows across the shape">
+            <input type="radio" name="colour" value="iridescent" checked={iridescent} onChange={() => update('palette', 'iridescent')} />
+            <span />
+          </label>
           {PRESET_COLOURS.map((colour) => (
             <label key={colour} className="swatch" title={colour} style={{ color: colour }}>
               <input
                 type="radio"
                 name="colour"
                 value={colour}
-                checked={settings.baseColor.toLowerCase() === colour}
-                onChange={() => update('baseColor', colour)}
+                checked={!iridescent && settings.baseColor.toLowerCase() === colour}
+                onChange={() => onChange({ ...settings, baseColor: colour, palette: 'tones' })}
               />
               <span />
             </label>
           ))}
-          <label className={`swatch swatch-custom${customColour ? ' is-active' : ''}`} title="Custom colour">
-            <input type="color" value={settings.baseColor} onChange={(e) => update('baseColor', e.target.value)} />
+          <label className={`swatch swatch-custom${customColour && !iridescent ? ' is-active' : ''}`} title="Custom colour">
+            <input type="color" value={settings.baseColor} onChange={(e) => onChange({ ...settings, baseColor: e.target.value, palette: 'tones' })} />
             <span />
           </label>
         </div>
